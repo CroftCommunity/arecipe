@@ -36,6 +36,7 @@
     "@atproto/oauth-types": "^0.7.4",
     "@ipld/dag-cbor": "^10.0.1",
     "@noble/ed25519": "^3.1.0",
+    "croft-pwa": "github:CroftCommunity/croft-pwa#6005f12",
     "minisearch": "^7.2.0",
     "multiformats": "^14.0.4"
   }
