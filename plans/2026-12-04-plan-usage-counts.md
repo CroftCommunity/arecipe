@@ -157,7 +157,12 @@ longer exists).
   - The wipe has no hermetic e2e route: the danger zone mounts only with a real session
     (`src/pages/account.ts:647`). Phase 6's wiring is therefore two unit tests that meet in
     the middle, stated there.
-- [ ] **D2: Does the pinned install pass arecipe's own gate and CI?** Probe: on the feature
+- [ ] **D2: Does the pinned install pass arecipe's own gate and CI?** Local half answered
+  2026-12-04: `npm install github:CroftCommunity/croft-pwa#46fb28b` (the merge of croft-pwa
+  #40) changes ten lines (one dependency, one lock entry, licence `AGPL-3.0-or-later`, no
+  transitive packages); lint, typecheck and build pass with it present. The library and
+  the panel bundle to about 37 KB before minifying (11 KB gzipped), far under the 150 KB
+  line. CI half: read from the build branch's draft PR. Original text: Probe: on the feature
   branch, `npm install github:CroftCommunity/croft-pwa#<phase-1 commit>`, then
   `npm run lint && npm run typecheck && npm run build`; read the lockfile entry; push and
   read the PR's `ci` and `security / deps` jobs. Success: green `npm ci` in CI; the
@@ -179,10 +184,16 @@ longer exists).
     `meals.html` only (the `mountShell` at line 778); the builder and the shared-plan and
     edit routes are not timed.
   Re-read the line numbers at execution; they are from `efec756`.
-- [ ] **D4: Does the panel read correctly in arecipe's two themes at 320px?** Probe: a
-  scratch page mounting `renderPanel` with arecipe's stylesheet plus `panel.css`, in light
-  and dark, at 320 and 390 px; axe on it. Success: no contrast or overflow finding, and the
-  values to give `--border` and `--font-mono`. Disposition: throwaway.
+- [x] **D4: Does the panel read correctly in arecipe's two themes at 320px?** Answered
+  2026-12-04 with a throwaway page (the library's panel, arecipe's built stylesheet plus
+  `panel.css`), light and dark, 320 and 390 px: no element wider than the screen; buttons
+  44 px or taller; axe reported only that the probe page itself had no top heading (the
+  real page gets arecipe's shell, and `a11y.spec.ts` judges it in phase 4). Values: one
+  rule, `.tally-panel { --border: var(--line); --font-mono: var(--mono); }`, covers both
+  themes because `--line` already changes with the theme. Classes that fit:
+  `settings-section` for a section, `button` and `button button--primary`, `muted` for a
+  note. Seen, and left to the library: at 320 px the report preview wraps long counter
+  names onto a second line. Probe deleted.
 
 **Done when:** D1–D4 are written into Verified Assumptions and phases 4–5 name functions,
 not directories.
