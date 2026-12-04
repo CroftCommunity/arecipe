@@ -187,7 +187,30 @@ longer exists).
 **Done when:** D1–D4 are written into Verified Assumptions and phases 4–5 name functions,
 not directories.
 
-### Phase 1: The library carries what every app needs (croft-pwa)
+### Phase 1: The library carries what every app needs (croft-pwa) — BUILT, in review (croft-pwa #40)
+
+**Outcome, 2026-12-04** (commits `7741312`, `629deb2`, `d1e1ed9`, `aa90004` on
+`claude/usage-measurement-library-shared`; gate 796 unit, 142 e2e). Deviations from the
+text below, which is kept as planned:
+- No separate `croft-pwa/tally/build` export. `readTallyEndpoint` is exported from
+  `croft-pwa/tally` itself (`src/tally/endpoint.ts`); the entry already loads in plain
+  Node, which an existing test pins, so a build script imports it from there.
+- The option is `storageName` (1 to 32 lower-case letters, digits or hyphens; an empty or
+  malformed name throws). `storagePrefix(app, name)` is exported; keys are
+  `tally:<app>:<name>:…`. croft-pwa's no-receiver builds use the name `no-receiver`.
+- The "visit from a preview is not a move" rule went into the library, not each app:
+  `browserArrival` and `watchPage` take `except`, a list of addresses inside the scope that
+  belong to another build. arecipe's `app.ts` passes its `/pr-preview/` directory there
+  (phase 3), and does not hand-roll the check.
+- The second build is `npm run build:receiver` (`BUILD_OUT=dist-receiver`), served at the
+  root of port 4175 with the default build mounted under `/pr-preview/pr-1/`
+  (`tools/serve.mjs` `MOUNT`). `tests/e2e/two-builds.spec.ts`, four tests.
+- Found by removing the wiring: the first version of the "back from a preview" test passed
+  with `except` removed, because going to an address by hand carries no referrer. It now
+  arrives with one. Mutation testing added seven cases to the address check
+  (`ftp://localhost`, a user name alone, a bare `?`) and removed two conditions the others
+  covered. Remaining survivors in `browser.ts` are equivalent or older.
+
 
 **Goal:** an app can ask the library where a build's reports go and can keep a build's
 counts under their own name, without copying croft-pwa's site code. Two commits, 1a then 1b;
@@ -290,8 +313,9 @@ an undeclared name (tried once by hand and recorded), and `npm run test` is gree
   `page: () => location.pathname`; `tally.start(document)` (without it nothing is ever
   sent). Storage name and destination come from `classifyOrigin` and the build's address
   (none yet: every build writes to the console). `pageView(name)` uses `watchPage` with the
-  move scope set to the directory the app is served from, and treats a visit from an
-  address containing `/pr-preview/` as not a move when the page itself is not a preview.
+  move scope set to the directory the app is served from and `except` set to that
+  directory's `pr-preview/` (the library's option, phase 1), so a visit from a preview is
+  not a move on the published site.
 - Each page entry in `src/pages/` calls `pageView('page_…')` once: 15 entries, one line
   each (`meals.ts` picks `page_meals` or `page_plan` from the path as it already routes).
   Under the size rule this is one atomic unit — the same line in each entry, pinned by
@@ -408,7 +432,7 @@ files plus tests; a feature whose handler sits in a fourth file moves to its own
    change restarts every tenant until that TODO is done). Read back the registry's hash on
    the host.
 2. arecipe, one PR: `TALLY_ENDPOINT` in the `ci.yml` main deploy job only; the build
-   defines it (checked by `readTallyEndpoint` from `croft-pwa/tally/build`); `app.ts` uses
+   defines it (checked by `readTallyEndpoint` from `croft-pwa/tally`); `app.ts` uses
    it only on `production`. A `Changelog(changed):` trailer. And the R23 wording, whose
    exact words are the owner's to approve in that PR (Q2). The rule for each place: a
    blanket claim that arecipe has no backend, no server or no analytics is rewritten to
