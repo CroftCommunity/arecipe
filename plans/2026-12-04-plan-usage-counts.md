@@ -3,8 +3,8 @@
 Date: 2026-12-04. Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`
 (M5; rules R5, R6, R11, R15, R16, R23; owner decisions O8, O12). Contract: croft-pwa
 `docs/TALLY-CONTRACT.md` (version 2).
-Status: Pass 2 complete (independent review folded in, 2026-12-04). One owner question open
-(Q1, the list of what is counted). Nothing is built.
+Status: Pass 3 complete (2026-12-04): ready to start Phase 0 and phase 1. One owner
+question open (Q1, the list of what is counted), which gates phase 2. Nothing is built.
 
 ## Problem Statement
 
@@ -126,14 +126,37 @@ longer exists).
 
 ### Phase 0: Discovery
 
-- [ ] **D1: Where exactly is each feature triggered, and does each declared move have a
-  link?** Probe: read the handlers for search
-  and filter (`src/pages/browse.ts`, `browse-state.ts`), cook focus, share
-  (`src/share/button.ts`), add-to-plan, timer start (`src/timers/`), editor save, guide jump
-  (`src/guide/`), theme switch (`src/theme.ts`). Success: one named function and file per
-  feature in Q1's list, and for each, whether one user action can fire it more than once
-  (search fires per keystroke: count once per page view, or on submit?). Disposition:
-  findings into this plan; no code.
+- [x] **D1: Where exactly is each feature triggered, and does each declared move have a
+  link?** Answered 2026-12-04 by reading (line numbers from `efec756`; re-read at execution):
+  - Search: `onQueryChange`, `src/pages/browse.ts:393`. It fires after every 150 ms typing
+    pause, not once per search, and there is no submit. Counted **once per page view**, the
+    first time a non-empty query is applied.
+  - Filter: `onFacetChange` (`browse.ts:383`, only when a box is checked) and
+    `onPhotosToggle` (`browse.ts:376`, only when turned on). Cookbook has parallel copies
+    (`cookbook.ts:413-432`), counted the same way under the same name.
+  - Cook mode: `mountFocus`, `src/pages/recipe.ts:434`.
+  - Share: the click handler in `renderShareButton`, `src/share/button.ts:73` (both callers).
+    Counted at the top of the handler: "the share button was used", whether or not the
+    system share sheet was then dismissed.
+  - Added to the plan: two places in the builder, `src/pages/meals.ts:1786` (tap to place)
+    and `:1814` (dropping a palette chip; not the move branch). Never `persist()`.
+  - Timer started: `src/pages/timers.ts:180`, after the zero-length return.
+  - Draft saved: `src/pages/editor.ts:254` (when the local save resolves). Published:
+    `editor.ts:313` (after publish or update resolves). Two different actions, two names.
+  - Guide section opened: `highlightFromHash`, `src/guide/question-box.ts:121`, on a hash
+    change only — not the load of a deep link, which is an arrival.
+  - Theme switched: the click listener in `initThemeToggle`, `src/theme.ts:68`. Never
+    `apply()`, which runs on every load.
+  - Moves: a move is any step from one page to another inside the app, by a link in the
+    content or by the tab bar. Present: browse → recipe (cards), browse → cookbook (tab),
+    recipe → timers (the timer strip in cook mode; a desktop tab), recipe → plan (tab),
+    recipe → browse (tab, wordmark), cookbook → recipe (cards), meals → recipe
+    (`meals.ts:884`, `:205`). Absent: plan → recipe (the builder has no recipe link) and
+    timers → recipe; neither is declared. The signed-in bounce from `index.html` to the
+    cookbook happens before any script counts, so it is not a move.
+  - The wipe has no hermetic e2e route: the danger zone mounts only with a real session
+    (`src/pages/account.ts:647`). Phase 6's wiring is therefore two unit tests that meet in
+    the middle, stated there.
 - [ ] **D2: Does the pinned install pass arecipe's own gate and CI?** Probe: on the feature
   branch, `npm install github:CroftCommunity/croft-pwa#<phase-1 commit>`, then
   `npm run lint && npm run typecheck && npm run build`; read the lockfile entry; push and
@@ -176,7 +199,7 @@ counts under their own name, without copying croft-pwa's site code. Two commits,
   (a build script cannot import the browser entry cheaply, and the function is pure), with
   its typing. The site imports both from the library. Write-set: `src/tally/destination.ts`
   (new), `src/tally/build.ts` (new, from `tools/tally-endpoint.mjs`), `src/tally/index.ts`,
-  `package.json` `exports`, `tsconfig.lib.json` if the new file is not already covered,
+  `package.json` `exports` (`tsconfig.lib.json` already includes `src/tally`),
   `src/tally-destination.ts` and `tools/tally-endpoint.mjs` (removed), `src/tally-app.ts`,
   `build.mjs`, the two unit tests (moved), `tests/unit/tally-export.test.ts` (the new export
   resolves from the built `lib/`).
@@ -193,7 +216,9 @@ counts under their own name, without copying croft-pwa's site code. Two commits,
   count and its keys are today's unnamed ones. That spec is the only gated test of a build
   shaped like the published one. Write-set: `src/tally/tally.ts`, `src/tally/sharing.ts`,
   `src/tally-app.ts`, unit tests, `tests/e2e/metrics.spec.ts`, `tests/e2e/tally-kinds.spec.ts`,
-  the new spec, `playwright.config.ts` (the second build), `docs/TELEMETRY.md` (line 116's
+  the new spec, the e2e build step and `tools/serve.mjs` (the receiver-addressed build goes
+  to a second output directory and is served under a sub-path of the same port, so the two
+  builds share one origin), `playwright.config.ts`, `docs/TELEMETRY.md` (line 116's
   sentence stops being true), `docs/TALLY-CONTRACT.md` § 5, `CHANGELOG.md`, `TODO.md` (§ 4
   closed; a new item: the site does not serve its own `tally-registry.json`, V14).
 
@@ -202,11 +227,15 @@ unnamed keys are pinned by a unit literal list and by the new e2e), and a no-rec
 build's counts, choice and remembered page are invisible to a receiver build on the same
 origin. `npm run test` in croft-pwa. Mutation run over the changed library files;
 survivors classed.
+**Checkpoint:** after 1a alone the gate is green and nothing behaves differently.
 **Validation:** moderate — the gate, plus the deployed site checked once after the merge
 (a visit from a profile that already holds pending counts still posts them and is
 accepted).
 **Depends on:** nothing. **Risk:** the published site's stored keys must not change, or
 every visitor's pending counts and sharing choice are orphaned.
+**Edges the tests name:** name absent, empty string (treated as absent, or refused — one
+or the other, pinned), and present; a name that would break the key or lock syntax is
+refused when the instance is made.
 **Accepted, recorded:** a tab that goes published site → preview → published site: the
 published site's remembered page is stale by one hop. arecipe closes this for itself in
 phase 3 (a visit from a preview address is not a move); croft-pwa's site gets the same
@@ -236,8 +265,18 @@ module, published.
   source (the library names them); each is covered by a named e2e in phase 5 instead, and
   the test says so in a comment.
 
+- Wiring e2e: the built app serves `/tally-registry.json`, and it parses to the app name,
+  the origin and every declared name.
+- The scan test is itself tried against the two failures it exists for, once by hand and
+  recorded in the execution log: a quoted counter-shaped name that is not declared, and a
+  declared page whose line is deleted. Each must turn it red.
+- Documents, in this phase because the dependency appears here: `measure-proof/README.md`
+  (a pointer to the library; the proof is the record) and CroftC `.claude/SHARED-CODE.md`
+  (arecipe → croft-pwa as a pinned consumer; a CroftC PR).
+
 **Done when:** `dist/tally-registry.json` holds the registry, `npm run typecheck` fails on
 an undeclared name (tried once by hand and recorded), and `npm run test` is green.
+**Validation:** light — the gate, and the PR's own CI run read (D2).
 **Depends on:** phase 1, D2. Lands in the same PR as phases 3–6; never alone on main.
 
 ### Phase 3: Page views
@@ -261,13 +300,23 @@ an undeclared name (tried once by hand and recorded), and `npm run test` is gree
   visitor sent from Cookbook to Browse, a stale session sent to sign-in) is not counted on
   the page it never showed. `signin.html` loads twice in one sign-in (the return from the
   provider); both are counted, and the disclosure says "opened", which is true.
-- Unit tests for `app.ts`'s choice: production → unnamed keys; preview and loopback → the
-  separate name and the console; never the receiver without both the address and
-  `production`.
+- Unit tests for `app.ts`'s choice, as a table of all six cases (three origin classes ×
+  address present or absent): only production-with-address gets the receiver; only
+  production gets the unnamed keys; every other case gets the separate name and the
+  console. And the preview-referrer rule: from `/pr-preview/pr-7/recipe.html` to the
+  production browse page counts no move; from production browse to production recipe does.
+- Logging: `app.ts` passes arecipe's logger (`src/log.ts`) to the library and writes one
+  `info` line per page, `tally` / `started`, with the origin class and the destination
+  label, so "why did this build not send" is answerable from the console with `?debug=1`.
+  No counter name or count is logged above `debug`.
+- Documents, in this phase because counting starts here: `CLAUDE.md` ("Usage counts": the
+  registry is the one place a counter is declared; the receiver's copy goes first) and
+  `docs/SECURITY.md` (what is stored on the device, under which names).
 
 **Done when:** an e2e opens a recipe and reads one `page_recipe` from the stored counts
 under the loopback name (the suite runs on loopback, so that is the name it can see); a
 bounced Cookbook visit counts Browse and not Cookbook. `npm run test`.
+**Validation:** moderate — the gate; the console line read once on a local build.
 **Depends on:** phase 2. **Never lands without phase 4:** counting with no page to read it
 on and no switch is exactly what this design forbids.
 
@@ -291,6 +340,8 @@ on and no switch is exactly what this design forbids.
 **Done when:** on a phone-width screen the page shows live local counts and the next
 report, in both themes, and the gate is green. Checked by hand at 320–390 px on the built
 app, and on a PR preview.
+**Validation:** moderate — the gate, by hand at 320–390 px, and the PR preview (which
+must show the console as its destination and its own storage name).
 **Depends on:** phase 3, D4. **Commit carries a `Changelog(added):` trailer.** Commits:
 the page and build (`usage.html`, `usage.ts`, `build.mjs`), then styles and the Settings
 link, then the test lists and documents.
@@ -299,8 +350,10 @@ link, then the test lists and documents.
 
 **Goal:** the registry's remaining names are recorded where they happen.
 
-- **5a. Features** at D1's functions, each with a unit or e2e test that the action moves
-  the counter once.
+- **5a. Features** at D1's functions, each with a test that the action moves the counter
+  once. Three commits by file group: browse and cookbook (search, filter); recipe, share
+  and timers (cook mode, share, timer); editor, meals, guide and theme (saved, published,
+  added to plan, guide section, theme).
 - **5b. Timings:** `commonTimings(tally, window)` in `app.ts` (load, first paint, largest
   paint, as on croft-pwa), and one `tally.time(name, performance.now())` at D3's point on
   each timed page. e2e needs the same quieting croft-pwa's suite uses for the common
@@ -310,29 +363,37 @@ link, then the test lists and documents.
   scan cannot see moves, so this is their only proof); a reload and a back step count none.
   A pair with no link in the app is not declared: Pass 2 found the timers page has no link
   to a recipe, so `nav_timers__to__recipe` is out of Q1's list.
+- Edges the tests name: the browse timing with no entries, then one, then more, counts
+  exactly once; a recipe that fails to load counts no timing; a search of several
+  keystrokes counts as D1's finding says, pinned at one and at two actions.
 - e2e for what the library names itself: the three common timings land in a bucket, and the
   region counts once in a day.
 
 **Done when:** phase 2's declared-equals-recorded test is fully green, and the Usage data
 page shows each kind after the matching action. `npm run test`. Mutation run over
 `src/tally/`; survivors classed.
+**Validation:** moderate — the gate and the mutation run.
 **Depends on:** phase 4, D1, D3. Each sub-phase is its own commit and at most three source
 files plus tests; a feature whose handler sits in a fourth file moves to its own commit.
 
-### Phase 6: The wipe keeps "sharing off"; repo documents
+### Phase 6: The wipe keeps "sharing off"
 
 - `src/account/wipe.ts`: read the sharing choice before `storage.clear()` and write an
   "off" back after. `LocalWipeDeps.storage` is `Pick<Storage, 'clear'>` today and widens to
-  read and write; `tests/unit/account/wipe.spec.ts` changes with it. Test first: wipe with sharing off → still off, counts gone; wipe with
-  sharing on or unset → nothing kept.
-- `CLAUDE.md` (a "Usage counts" section: the registry is the one place a counter is
-  declared; the receiver's copy goes first), `measure-proof/README.md` (pointer to the
-  library; the proof is the record), `docs/SECURITY.md` (what the page can send and where),
-  `TODO.md`.
-- CroftC `.claude/SHARED-CODE.md`: arecipe → croft-pwa as a pinned consumer (a CroftC PR).
-  Commits: the wipe and its test; then the documents.
+  read and write; `tests/unit/account/wipe.spec.ts` changes with it. Test first, three
+  cases: sharing off → still off and every other tally key gone; sharing on → nothing
+  kept; never chosen → nothing kept (so the default still applies). The existing log line
+  says whether a choice was kept.
+- Wiring: no hermetic e2e can reach the wipe (D1). Instead: the existing unit test that the
+  danger zone calls the local wipe stays; and the new wipe test writes its "off" with the
+  **library's own** `createSharing(...).choose(false)` on a real DOM storage and reads it
+  back with a fresh library instance, so the key's name and value come from the library,
+  not from a literal in the test. Known limit, recorded: the end-to-end path is proven only
+  by the `@live` account spec, which stops before the wipe.
+- `TODO.md`: the items this plan leaves open.
 
 **Done when:** the gate is green and the workspace audit is clean.
+**Validation:** light — the gate.
 **Depends on:** phase 4.
 
 ### Phase 7: Sending on (owner-gated, after the M4 Android run)
@@ -382,6 +443,10 @@ finds only the "left" list.
 **Known limit:** arecipe's e2e runs on loopback, so the production branch of `app.ts`
 (unnamed keys plus the receiver) is proven by unit tests and by the supervised visit, never
 by the gate. Said in `docs/SECURITY.md` in this phase.
+**Validation:** broad — the external-write tier above; done only when observed, with the
+deploy run id and the time of the visit written into the execution log. **Rollback:** remove
+the address from the deploy job and redeploy (the site stops sending; stored counts stay on
+devices); what the receiver already holds for arecipe can be removed with `tally forget`.
 **Depends on:** phases 1–6; the M4 Android run on croft-pwa (parent plan); the owner's word
 on the converge and on the wording.
 
@@ -423,8 +488,9 @@ list, CI, or design references — none about measurement.
 | croft-pwa `docs/TALLY-CONTRACT.md` § 5, `CHANGELOG.md`, `TODO.md` § 4 | storage name; exported destination; TODO closed | 1 |
 | arecipe `README.md` (page list), `docs/DESIGN.md` (page list) | `usage.html` added | 4 |
 | arecipe `src/pages/user-guide-view.ts` | where the page is | 4 |
-| arecipe `CLAUDE.md`, `measure-proof/README.md`, `docs/SECURITY.md`, `TODO.md` | as phase 6 says | 6 |
-| CroftC `.claude/SHARED-CODE.md` | consumer row | 6 |
+| arecipe `measure-proof/README.md`; CroftC `.claude/SHARED-CODE.md` (consumer row) | the dependency | 2 |
+| arecipe `CLAUDE.md`, `docs/SECURITY.md` | counting and what is stored | 3 |
+| arecipe `TODO.md` | what is left open | 6 |
 | arecipe "no backend … no analytics warehouse" wording (ten places, listed in phase 7) | R23 | 7 |
 | croft-stack `CHANGELOG.md`, a `sessions/` record of the converge | registry copy | 7 |
 | discovery roadmap log; CroftC `.claude/CLAUDE.md` focus line | M5 done | 7 |
@@ -439,25 +505,26 @@ design as it was assessed; they are not rewritten (recorded as deliberate).
 | Q1 | What does arecipe count? | The list below | PHASE-GATED (before phase 2) |
 | Q2 | The exact replacement for "no backend … no analytics warehouse" | Drafted in the phase 7 PR for the owner to edit | PHASE-GATED (phase 7) |
 
-**Q1, the recommended list** (96 wire names of the 512 allowed):
+**Q1, the recommended list** (96 wire names of the 512 allowed: 17 + 10 + 8×7 + 6 + 7):
 
 1. **Pages, 17:** browse, mine, cookbook, meals, plan, archive, reference, timers,
    settings, account, recipe, dish, editor, signin, guide, changelog, usage. Never which
    recipe, cookbook or cook.
-2. **Features, 9:** search used; a browse filter applied; cook mode started; a share link
-   made; a recipe added to the meal plan; a timer started; a recipe saved in the editor; a
-   guide section opened; the theme switched. (The proof's tenth, "a recipe opened from a
-   list", is dropped: the page count and the moves already say it.)
+2. **Features, 10:** search used (once per visit to Browse, never the words); a filter
+   turned on; cook mode started; the share button used; a recipe added to the meal plan; a
+   timer started; a draft saved; a recipe published; a guide section opened; the theme
+   switched. (The proof's "a recipe opened from a list" is dropped: the page count and the
+   moves already say it. Its one "saved" is split, because saving a draft and publishing
+   are different acts.)
 3. **Timings, 8:** the three every Croft app gets (page load, first paint, largest paint)
    and five of arecipe's own — time until the first browse result, and until a recipe, a
    cookbook, the published meal plans and the drafts workspace ("Alchemy") are shown. Each
    is a count in one of seven coarse buckets.
 4. **Region, 1:** one count a day for the broad region of the browser's time zone.
-5. **Moves, 8:** browse → recipe, browse → cookbook, recipe → timers, recipe → plan,
-   recipe → browse, cookbook → recipe, plan → recipe, meals → recipe. (Changed in Pass 2:
-   timers → recipe is dropped, because the timers page has no link to a recipe; the proof's
-   "meals" was the planner, which is now `plan.html`, so the recipe ↔ planner pair names
-   `plan`. D1 confirms each pair has a real link; a pair without one is dropped.)
+5. **Moves, 7:** browse → recipe, browse → cookbook, recipe → timers, recipe → plan,
+   recipe → browse, cookbook → recipe, meals → recipe. (The proof's timers → recipe and
+   planner → recipe are dropped: neither page has a way to a recipe, so the counter could
+   never move.)
 
 ## Decided by the agent, for the owner to override
 
@@ -557,20 +624,55 @@ arithmetic.
 **Not verified by the reviewer, still owed:** D1, D2, D4 (need a run); the Android run of
 M4; `arecipe_treatise`'s wording.
 
+### Pass 3: Quality Gates — 2026-12-04
+
+Context note: run in the session that drafted the plan, at the owner's request to keep
+going; not a fresh context.
+Deliverable: a cook can read on a "Usage data" page exactly what arecipe counts and would
+send, and (last phase) the production site's totals reach the receiver — observed by the
+wiring e2e and by one real visit read back with `tally show`. Spot-check: croft-pwa
+`tsconfig.lib.json`, `playwright.config.ts`, the library's `Logger` option; arecipe
+`src/log.ts`; bases `efec756` and `239982e`.
+
+**TDD ordering:**
+- Every phase names its tests before its code. Phase 2 gained a wiring e2e (the registry
+  is served); phase 6 gained one (the wipe through a real page).
+**Tests that can fail:**
+- The scan test is tried against its two target failures by hand. `app.ts`'s choice is a
+  six-case table. Edges named for the storage name, the browse once-guard and the wipe.
+**Observability:**
+- One `info` line per page from `app.ts` (origin class, destination); arecipe's logger
+  passed to the library; nothing about counts above `debug`.
+**Debugging readiness:**
+- A commit per phase; a checkpoint after 1a; phase 7 has a stated rollback.
+**Validation calibration:**
+- Every phase now has a Validation line; phase 7 keeps the external-write tier and is done
+  only when observed.
+**Concurrency honesty:**
+- Map confirmed; sequential plan.
+**Discovery:**
+- D3 was resolved in Pass 2 and D1 in this pass, both by reading; D1 changed Q1's list
+  (search is once per visit; "saved" split into saved and published; two moves that the
+  app cannot make were dropped). D2 and D4 need a run and stay in Phase 0. Dispositions are declared on all four.
+**Coherence:**
+- Two hedges resolved (`tsconfig.lib.json` already covers the new file; how the second
+  build is served). The "documents at the end" shape was removed: each document moved to
+  the phase that makes it true (2, 3, 4, 7); phase 6 is the wipe alone.
+**Documentation impact:**
+- Table updated to match.
+**Confirmed ready:** ready to start Phase 0 and phase 1. Phase 2 onward is gated on Q1.
+
 ## Next pass
 
-Paste: `/phase-plan pass3 /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
+Execution. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
 
-- Worktree `CroftC/worktrees/usage-measurement/arecipe`, branch
-  `claude/usage-measurement-arecipe`. Base `efec756`; re-check with
-  `git fetch && git log -1 origin/main`. croft-pwa base `239982e`.
-- Pass file: `~/.claude/coding-agents/skills/phase-plan/pass3.md` (the Skill tool does not
-  list phase-plan; read the file).
-- Locked: R5, R6, R11, R23, O8 from the parent plan; items 6–17 above unless overridden.
-- Open: Q1 (walk before phase 2), Q2 (phase 7).
+- Worktrees under `CroftC/worktrees/usage-measurement/`: `arecipe` on
+  `claude/usage-measurement-arecipe` (base `efec756`); `croft-pwa` needs a new branch from
+  `origin/main` (`239982e`) for phase 1. Re-check both with `git fetch && git log -1 origin/main`.
+- File to load: `~/.claude/coding-agents/skills/phase-plan/execute.md` (the Skill tool does
+  not list phase-plan; read the file).
+- Locked: R5, R6, R11, R23, O8 from the parent plan; items 6–17 unless overridden.
+- Open: Q1 gates phase 2; Q2 and the Android run gate phase 7.
 - Standing commit OK: merge at will within this feature (owner, 2026-11-30); converges
-  asked each time.
-- Attack first: phase 1b's second build in croft-pwa's Playwright setup (is it one config
-  or two servers?); the literal scan's false positives (a `time_…` string that is not a
-  counter); phase 5's size once D1 names the handlers.
-- Deliverable: quality gates run on this file; then Phase 0 (D1, D2, D4) and phase 1.
+  asked each time, with the dry run; a claim file before landing on a main.
+- First: D2 and D4, then phase 1a, then 1b.
