@@ -157,7 +157,11 @@ longer exists).
   - The wipe has no hermetic e2e route: the danger zone mounts only with a real session
     (`src/pages/account.ts:647`). Phase 6's wiring is therefore two unit tests that meet in
     the middle, stated there.
-- [ ] **D2: Does the pinned install pass arecipe's own gate and CI?** Local half answered
+- [x] **D2: Does the pinned install pass arecipe's own gate and CI?** CI half answered
+  2026-12-04 on the draft build PR (arecipe #116): `test` passed, so `npm ci` fetches the
+  git-pinned package in CI; `security / deps` shows one blocking finding, the same one as
+  on the plan-only PR (zod, GHSA-mrhx-c7xc-m3w5, already on main), and nothing about
+  croft-pwa. Local half answered
   2026-12-04: `npm install github:CroftCommunity/croft-pwa#46fb28b` (the merge of croft-pwa
   #40) changes ten lines (one dependency, one lock entry, licence `AGPL-3.0-or-later`, no
   transitive packages); lint, typecheck and build pass with it present. The library and
@@ -196,9 +200,17 @@ longer exists).
   names onto a second line. Probe deleted.
 
 **Done when:** D1–D4 are written into Verified Assumptions and phases 4–5 name functions,
-not directories.
+not directories. **Done 2026-12-04:** all four answered above; D1 changed Q1's list, which
+is with the owner.
 
-### Phase 1: The library carries what every app needs (croft-pwa) — BUILT, in review (croft-pwa #40)
+### Phase 1: The library carries what every app needs (croft-pwa) — ✅ SHIPPED and observed (croft-pwa #40, `46fb28b`)
+
+**Observed 2026-12-04, 22:08Z** (deploy run 47433581307): a browser profile that had
+counted pages under the old build (`239982e`) took the update, and the new build
+(`46fb28b`) posted those waiting counts; the receiver answered 200, six added, nothing
+dropped; the stored keys were the same unnamed five. The test visits added about thirty
+counts to croft-pwa's totals for 4 December, under region `europe` (the probe pins a time
+zone).
 
 **Outcome, 2026-12-04** (commits `7741312`, `629deb2`, `d1e1ed9`, `aa90004` on
 `claude/usage-measurement-library-shared`; gate 796 unit, 142 e2e). Deviations from the
@@ -699,15 +711,18 @@ wiring e2e and by one real visit read back with `tally show`. Spot-check: croft-
 
 ## Next pass
 
-Execution. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
+Execution, continuing. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
 
-- Worktrees under `CroftC/worktrees/usage-measurement/`: `arecipe` on
-  `claude/usage-measurement-arecipe` (base `efec756`); `croft-pwa` needs a new branch from
-  `origin/main` (`239982e`) for phase 1. Re-check both with `git fetch && git log -1 origin/main`.
+- Done: Phase 0 (D1–D4) and phase 1 (croft-pwa #40, merged and observed live).
+- Next: phase 2, **blocked on Q1** (what is counted). The build branch
+  `claude/usage-measurement-arecipe-build` (draft PR #116, worktree
+  `CroftC/worktrees/usage-measurement/arecipe`) already holds the dependency at croft-pwa
+  `46fb28b`. Base: arecipe `origin/main` `262660d`.
 - File to load: `~/.claude/coding-agents/skills/phase-plan/execute.md` (the Skill tool does
   not list phase-plan; read the file).
 - Locked: R5, R6, R11, R23, O8 from the parent plan; items 6–17 unless overridden.
-- Open: Q1 gates phase 2; Q2 and the Android run gate phase 7.
+- Open: Q1 gates phase 2; Q2 and the M4 Android run gate phase 7.
 - Standing commit OK: merge at will within this feature (owner, 2026-11-30); converges
   asked each time, with the dry run; a claim file before landing on a main.
-- First: D2 and D4, then phase 1a, then 1b.
+- A preview exists for #116 at `https://arecipe.app/pr-preview/pr-116/`; remove it when
+  the PR merges or closes (arecipe `CLAUDE.md` § Previews).
