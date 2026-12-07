@@ -67,7 +67,18 @@ describe('renderUserGuide', () => {
       'guide-entry-meals',
       'guide-entry-meal-publish',
       'guide-entry-shopping',
+      'guide-entry-usage',
     ]);
+  });
+
+  it('says what arecipe counts, where to read all of it, and how to turn sharing off', () => {
+    const guide = renderUserGuide();
+    const body = text(guide, 'guide-entry-usage');
+    expect(body).toMatch(/never .*which recipe/);
+    expect(body).toContain('Usage data');
+    expect(body).toMatch(/turn sharing off/);
+    const entry = guide.querySelector('[data-testid="guide-entry-usage"]') as HTMLElement;
+    expect([...entry.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['./usage.html', './settings.html']);
   });
 
   it('illustrates the visual entries with screenshots that all carry alt text', () => {

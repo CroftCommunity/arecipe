@@ -61,6 +61,7 @@ const PAGES: { name: string; path: string; ready: string }[] = [
   { name: 'alchemy', path: '/mine.html', ready: '[data-testid=new-recipe]' },
   { name: 'user-guide', path: '/user-guide.html', ready: '[data-testid=user-guide-title]' },
   { name: 'changelog', path: '/changelog.html', ready: '[data-testid=changelog-title]' },
+  { name: 'usage', path: '/usage.html', ready: '[data-tally=clear]' },
 ];
 
 for (const width of WIDTHS) {

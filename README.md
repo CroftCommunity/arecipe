@@ -42,7 +42,8 @@ drafting workspace, reached from Cookbook rather than a tab),
 sign-in page — "Choose your atmo provider", the workspace sign-in pattern from
 `croft-pwa/docs/DESIGN.md`: pick a provider or bring a handle; atproto OAuth, forwards to
 Cookbook on success),
-`settings.html`, plus `recipe.html`, `dish.html` (compare a dish's alternative
+`settings.html`, `usage.html` (Usage data: everything the app counts about its own use,
+shown in full, with the switch that turns sharing off — linked from Settings), plus `recipe.html`, `dish.html` (compare a dish's alternative
 versions side by side — the recipe page's "View All"), and `editor.html`.
 
 Diagnostic logging: append `?debug=1` (or set any `localStorage` `debug`

@@ -646,6 +646,12 @@ export const GUIDE_PHRASINGS: Record<string, string[]> = {
     'how do I combine ingredients into one list',
     'how do I make a shopping list for a whole week',
   ],
+  'guide-entry-usage': [
+    'is my usage tracked',
+    'what usage data is counted',
+    'how do I stop usage data being sent',
+    'where can I see what the app sends',
+  ],
   'guide-entry-substitutions': [
     'how do I swap an ingredient for one I prefer',
     'how do I substitute ground beef with ground turkey everywhere',
@@ -658,6 +664,33 @@ export const GUIDE_PHRASINGS: Record<string, string[]> = {
 
 /** Ordered guide entries: the Bluesky explainer leads, then Browse-to-Meals in
  *  the order a new cook meets them. Append future topics here. */
+const usageEntry: GuideEntry = {
+  testid: 'guide-entry-usage',
+  title: 'What arecipe counts about how it is used',
+  toc: 'Usage data',
+  build: (entry) => {
+    entry.append(
+      p(
+        'arecipe keeps a simple tally of how the app is used: which screens are ',
+        'opened, which features are used, and roughly how long things take to ',
+        'appear. Each tally is a name and a number, added up on this device. It ',
+        'never records which recipe you opened, whose cookbook you looked at, what ',
+        'you typed, or who you are.',
+      ),
+      p(
+        'Nothing has to be taken on trust. ',
+        link('./usage.html', 'Usage data'),
+        ' (also linked from ',
+        link('./settings.html', 'Settings'),
+        ') shows every counter with a plain description, everything counted on ',
+        'this device, and the exact report that would be sent — and it says where ',
+        'this copy of the app sends reports, or that it sends none. One button ',
+        'there lets you turn sharing off; another clears what is stored.',
+      ),
+    );
+  },
+};
+
 export const GUIDE_ENTRIES: GuideEntry[] = [
   blueskyEntry,
   browseEntry,
@@ -674,6 +707,7 @@ export const GUIDE_ENTRIES: GuideEntry[] = [
   mealsEntry,
   mealPublishEntry,
   shoppingEntry,
+  usageEntry,
 ];
 
 export const renderUserGuide = (): HTMLElement => {

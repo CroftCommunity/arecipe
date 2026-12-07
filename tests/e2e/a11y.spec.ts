@@ -23,6 +23,7 @@ const PAGES = [
   '/timers.html',
   '/signin.html',
   '/changelog.html',
+  '/usage.html',
 ];
 
 for (const path of PAGES) {

@@ -164,6 +164,7 @@ const PAGES = [
   'signin',
   'user-guide',
   'changelog',
+  'usage',
 ];
 const HTML = {
   'index.html': 'browse',
@@ -183,6 +184,7 @@ const HTML = {
   'signin.html': 'signin',
   'user-guide.html': 'user-guide',
   'changelog.html': 'changelog',
+  'usage.html': 'usage',
 };
 
 rmSync('dist', { recursive: true, force: true }); // no stale artifacts
@@ -232,7 +234,14 @@ for (const [outPath, meta] of Object.entries(result.metafile.outputs)) {
 }
 
 // Hashed styles.
-const cssBytes = readFileSync('styles.css');
+// The usage panel's own layout ships with the library as a file (the policy is
+// style-src 'self'), so it rides in the one hashed stylesheet. styles.css maps the two
+// custom properties it reads onto arecipe's tokens.
+const cssBytes = Buffer.concat([
+  readFileSync('styles.css'),
+  Buffer.from('\n'),
+  readFileSync('node_modules/croft-pwa/lib/tally/panel.css'),
+]);
 const cssName = `styles-${createHash('sha256').update(cssBytes).digest('hex').slice(0, 8)}.css`;
 writeFileSync(`dist/${cssName}`, cssBytes);
 

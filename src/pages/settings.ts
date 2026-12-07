@@ -381,6 +381,20 @@ const main = async (): Promise<void> => {
   });
   renderHidden();
 
+  // Usage counting has its own page (the panel is long): the link and one true sentence.
+  const usageData = section('Usage data', 'usage-data');
+  const usagePara = el('p');
+  const usageLink = el('a', 'friend-link', 'Usage data') as HTMLAnchorElement;
+  usageLink.href = './usage.html';
+  usageLink.dataset['testid'] = 'settings-usage-data';
+  usagePara.append(
+    usageLink,
+    document.createTextNode(
+      ' — what arecipe counts about how the app is used, shown in full, with the switch that turns sharing off.',
+    ),
+  );
+  usageData.append(usagePara);
+
   const about = section('About', 'about');
   about.append(
     el(
@@ -411,6 +425,7 @@ const main = async (): Promise<void> => {
     correctionsSection,
     hiddenSection,
     integrity,
+    usageData,
     about,
   );
   pageView('page_settings');

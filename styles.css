@@ -3930,3 +3930,12 @@ details.calendar-publish > summary {
   background: var(--card);
   color: var(--ink);
 }
+
+/* --- Usage data page (usage.html) ---------------------------------------- */
+/* The panel's layout is the library's (croft-pwa/tally/panel.css, joined to this file by
+   the build). It reads two custom properties arecipe names differently; --line already
+   follows the theme. */
+.tally-panel {
+  --border: var(--line);
+  --font-mono: var(--mono);
+}
