@@ -18,6 +18,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { formatShortDate, weekRangeLabel } from '../recipes/meal-plan-dates.js';
 import type { LocalPlan } from '../recipes/meal-plan-local.js';
 import { listPdsPlans } from '../recipes/meal-plan-sync.js';
@@ -141,6 +142,7 @@ export const main = async (): Promise<void> => {
   const body = el('div');
   body.dataset['testid'] = 'archive-body';
   content.append(body);
+  pageView('page_archive');
   mountShell(app, content);
   void mountBuildStamp(app);
   void registerServiceWorker();

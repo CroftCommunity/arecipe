@@ -19,6 +19,7 @@ import type { SignInOptions } from '../auth/session-provider.js';
 import { mountBuildStamp } from '../build-stamp.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { registerServiceWorker } from '../sw-register.js';
 
 const el = (tag: string, className?: string, text?: string): HTMLElement => {
@@ -178,6 +179,7 @@ const main = async (): Promise<void> => {
     content.replaceChildren(...signInPattern({ start, status }));
   }
 
+  pageView('page_signin');
   mountShell(app, content);
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', {

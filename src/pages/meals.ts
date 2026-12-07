@@ -17,6 +17,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { createResolver } from '../identity/resolve.js';
 import {
   clampMealsPerDay,
@@ -697,6 +698,7 @@ const showSharedPlan = async (
   const body = el('div');
   body.dataset['testid'] = 'shared-plan';
   content.append(body);
+  pageView('page_meals');
   mountShell(app, content);
   void mountBuildStamp(app);
   void registerServiceWorker();
@@ -775,6 +777,7 @@ const showPublishedPlans = async (app: HTMLElement): Promise<void> => {
   const body = el('div');
   body.dataset['testid'] = 'published-plans';
   content.append(body);
+  pageView('page_meals');
   mountShell(app, content);
   void mountBuildStamp(app);
   void registerServiceWorker();
@@ -1089,6 +1092,9 @@ export const main = async (
     await showPublishedPlans(app);
     return;
   }
+  // From here on this is the builder (plan.html, or a staged edit opened from either page):
+  // counted once, here, because the edit flow mounts the shell twice.
+  pageView('page_plan');
 
   const store = deps.store ?? createMealPlanStore();
   const signedInHint = sessionHintSignedIn();

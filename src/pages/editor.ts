@@ -7,6 +7,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { referenceIconLink } from '../icons.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { createDraftStore, type DraftStatus } from '../recipes/drafts-local.js';
 import { removeDraftFromPds, syncDraftToPds } from '../recipes/drafts-sync.js';
@@ -183,6 +184,7 @@ const main = async (): Promise<void> => {
   actions.append(saveButton, publishButton);
   content.append(actions, status);
 
+  pageView('page_editor');
   mountShell(app, content);
   void mountBuildStamp(app);
   void registerServiceWorker();

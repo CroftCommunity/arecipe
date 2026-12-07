@@ -20,6 +20,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { retryOnce } from '../retry.js';
 import { requestPersistence } from '../storage-persist.js';
 import { resolveCookbook, type ReachConfig } from '../social/cookbook.js';
@@ -715,6 +716,7 @@ const main = async (): Promise<void> => {
     content.prepend(banner.element);
     content.append(feedContainer);
     mountCookbookShare(titleGroup, viewedDid);
+    pageView('page_cookbook');
     mountShell(app, content);
     void mountBuildStamp(app);
     try {
@@ -767,6 +769,7 @@ const main = async (): Promise<void> => {
   mountCookbookShare(titleGroup, did);
   try {
     const { pds } = await retryOnce(() => resolveDidDoc(did));
+    pageView('page_cookbook');
     mountShell(app, content);
     void mountBuildStamp(app);
     await showFeed(content, feedContainer, header, { did, pds }, {
@@ -776,6 +779,7 @@ const main = async (): Promise<void> => {
   } catch (err) {
     log.error('cookbook', 'cookbook load failed', { error: String(err) });
     status.textContent = `couldn’t load your cookbook: ${String(err)}`;
+    pageView('page_cookbook');
     mountShell(app, content);
     void mountBuildStamp(app);
   }

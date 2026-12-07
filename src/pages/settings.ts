@@ -7,6 +7,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { createRecipeCache } from '../recipes/cache.js';
 import { createExclusions } from '../recipes/exclusions.js';
 import { createIngredientCorrections } from '../recipes/ingredient-aliases-local.js';
@@ -412,6 +413,7 @@ const main = async (): Promise<void> => {
     integrity,
     about,
   );
+  pageView('page_settings');
   mountShell(app, content);
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', { page: 'settings' });

@@ -19,9 +19,7 @@ const COMMON_TIMINGS = ['time_load', 'time_fcp', 'time_lcp'];
 
 /** Declared, and not yet recorded by any app code. Shrinks to empty by the end of phase 5. */
 const NOT_YET_RECORDED: readonly string[] = [
-  'page_browse', 'page_cookbook', 'page_recipe', 'page_dish', 'page_plan', 'page_meals', 'page_timers',
-  'page_editor', 'page_mine', 'page_archive', 'page_reference', 'page_settings', 'page_account',
-  'page_signin', 'page_guide', 'page_changelog', 'page_usage',
+  'page_usage',
   'feature_search', 'feature_filter', 'feature_cook_focus', 'feature_share', 'feature_plan_add',
   'feature_timer_start', 'feature_draft_save', 'feature_publish', 'feature_guide_jump', 'feature_theme_toggle',
   'time_browse_first_result', 'time_recipe_load', 'time_cookbook_load', 'time_meals_load', 'time_mine_load',

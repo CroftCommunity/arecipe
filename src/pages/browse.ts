@@ -9,6 +9,7 @@ import { renderAddCookPanel } from '../social/add-cook-panel.js';
 import { createResolver, type ResolvedIdentity } from '../identity/resolve.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { createRecipeCache, type CachedRecipe } from '../recipes/cache.js';
 import { createExclusions } from '../recipes/exclusions.js';
 import { collapseVersions } from '../recipes/model.js';
@@ -803,6 +804,7 @@ const main = async (): Promise<void> => {
     });
   }
 
+  pageView('page_browse');
   mountShell(app, content);
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', { page: 'browse' });

@@ -12,6 +12,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { createRecipeCache, type CachedRecipe } from '../recipes/cache.js';
 import { createExclusions } from '../recipes/exclusions.js';
 import { dishKeyOf, isPrimaryVersion, siblingsOf } from '../recipes/model.js';
@@ -685,6 +686,7 @@ const main = async (): Promise<void> => {
   const content = el('section', 'panel');
   const status = el('p', 'status', 'loading…');
   content.append(status);
+  pageView('page_recipe');
   mountShell(app, content);
   void mountBuildStamp(app);
   void registerServiceWorker();
