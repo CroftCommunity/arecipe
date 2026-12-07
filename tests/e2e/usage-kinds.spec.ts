@@ -66,6 +66,10 @@ test.describe('features', () => {
     await findCook(page);
     expect(await of(page, 'feature_search')).toBe(0);
     const box = page.getByTestId('recipe-search');
+    // Spaces alone are not a search.
+    await box.fill('   ');
+    await page.waitForTimeout(400); // past the box's own typing pause
+    expect(await of(page, 'feature_search')).toBe(0);
     await box.fill('bread');
     await expect.poll(() => of(page, 'feature_search')).toBe(1);
     await box.fill('');
