@@ -716,7 +716,7 @@ wiring e2e and by one real visit read back with `tally show`. Spot-check: croft-
 
 Commits: `505b64c` (phase 2), `1740e90` (3), `f2260a6` (4), `025d1cb` and the search-test
 commit after it (5), `de6bdfe` (6), `2075d9f` (log levels). Gate at the end: `npm run test`
-green — 1333 unit, 364 e2e.
+green — 1333 unit, 363 e2e.
 
 **What differs from the plan text above, and why:**
 1. **Feature names start `feature_`, not `feat_`.** The contract (§ 2) fixes the prefix
