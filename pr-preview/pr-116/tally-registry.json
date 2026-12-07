@@ -94,7 +94,7 @@
     "feature_search": {
       "type": "feature",
       "expires": "2027-12-31",
-      "disclosure": "That the search box was used during a visit to Browse (not what was typed)"
+      "disclosure": "That the search box was used during a visit to Browse or a cookbook (not what was typed)"
     },
     "feature_filter": {
       "type": "feature",
