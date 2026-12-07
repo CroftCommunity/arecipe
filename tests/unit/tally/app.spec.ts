@@ -4,7 +4,7 @@
 // a log line.
 import { describe, expect, it } from 'vitest';
 import type { Report, StoragePort } from 'croft-pwa/tally';
-import { createUsage, placementFor, type UsageWindow } from '../../../src/tally/app.js';
+import { createUsage, pageView, placementFor, shown, used, usedOnce, type UsageWindow } from '../../../src/tally/app.js';
 
 const RECEIVER = 'https://tally.croft.ing/v1/report';
 
@@ -205,5 +205,16 @@ describe('what the console is told', () => {
     expect(started).toEqual([{ level: 'info', component: 'tally', message: 'started', data: { origin: 'preview', storage: 'preview', destination: 'the console: no receiver is configured' } }]);
     const loud = rig.lines.filter((l) => l.level !== 'debug');
     expect(JSON.stringify(loud)).not.toMatch(/page_|feature_|time_|nav_|active_day/);
+  });
+});
+
+describe('counting never breaks the page', () => {
+  it('where there is no usable window at all, every call is a quiet no-op', () => {
+    // This suite runs without a DOM: `window` does not exist here.
+    expect(typeof window).toBe('undefined');
+    expect(() => pageView('page_browse')).not.toThrow();
+    expect(() => used('feature_share')).not.toThrow();
+    expect(() => usedOnce('feature_search')).not.toThrow();
+    expect(() => shown('time_recipe_load')).not.toThrow();
   });
 });

@@ -9,7 +9,7 @@ import { buildGuideIndex } from '../guide/model.js';
 import { mountGuideHelper, wireGuideHighlight } from '../guide/question-box.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
-import { pageView } from '../tally/app.js';
+import { pageView, used } from '../tally/app.js';
 import { registerServiceWorker } from '../sw-register.js';
 import { renderUserGuide } from './user-guide-view.js';
 
@@ -25,7 +25,7 @@ const main = (): void => {
   // IS the guide, read back) and mount the question box into its reserved slot.
   const slot = content.querySelector<HTMLElement>('[data-testid="guide-helper-slot"]');
   if (slot !== null) mountGuideHelper(slot, buildGuideIndex(content));
-  wireGuideHighlight();
+  wireGuideHighlight({ onJump: () => used('feature_guide_jump') });
 
   log.debug('shell', 'mounted', { page: 'user-guide' });
   void registerServiceWorker();

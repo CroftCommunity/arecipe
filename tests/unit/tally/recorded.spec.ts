@@ -17,12 +17,8 @@ const SRC = join(__dirname, '..', '..', '..', 'src');
 const REGISTRY_FILE = join(SRC, 'tally', 'registry.ts');
 const COMMON_TIMINGS = ['time_load', 'time_fcp', 'time_lcp'];
 
-/** Declared, and not yet recorded by any app code. Shrinks to empty by the end of phase 5. */
-const NOT_YET_RECORDED: readonly string[] = [
-  'feature_search', 'feature_filter', 'feature_cook_focus', 'feature_share', 'feature_plan_add',
-  'feature_timer_start', 'feature_draft_save', 'feature_publish', 'feature_guide_jump', 'feature_theme_toggle',
-  'time_browse_first_result', 'time_recipe_load', 'time_cookbook_load', 'time_meals_load', 'time_mine_load',
-];
+/** Declared, and not yet recorded by any app code. Empty since phase 5; a new name may sit here only within the change that adds it. */
+const NOT_YET_RECORDED: readonly string[] = [];
 
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

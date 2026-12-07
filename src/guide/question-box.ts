@@ -113,19 +113,23 @@ export const mountGuideHelper = (
 /** Highlight (and scroll to) the guide section named by the current URL hash, so
  *  arriving at `#anchor` — by clicking a result or opening a deep link cold —
  *  visibly lands on the right section (D3). No-op for non-section hashes. */
-export const highlightFromHash = (): void => {
+export const highlightFromHash = (): boolean => {
   const id = decodeURIComponent(location.hash.replace(/^#/, ''));
-  if (id === '') return;
+  if (id === '') return false;
   const target = document.getElementById(id);
-  if (target === null || !target.classList.contains('guide-entry')) return;
+  if (target === null || !target.classList.contains('guide-entry')) return false;
   for (const prev of document.querySelectorAll('.guide-target')) prev.classList.remove('guide-target');
   target.classList.add('guide-target');
   target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  return true;
 };
 
 /** Wire highlight-on-arrival: once now (cold deep link) and on every hash
  *  change (result clicks, TOC clicks). */
-export const wireGuideHighlight = (): void => {
+export const wireGuideHighlight = (opts: { onJump?: () => void } = {}): void => {
+  // The load of a deep link is an arrival; only a later change of anchor is a jump.
   highlightFromHash();
-  window.addEventListener('hashchange', highlightFromHash);
+  window.addEventListener('hashchange', () => {
+    if (highlightFromHash()) opts.onJump?.();
+  });
 };

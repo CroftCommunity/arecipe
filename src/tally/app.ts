@@ -182,7 +182,21 @@ export const usage = (): Usage => {
   return running;
 };
 
-export const pageView = (name: UsagePage): void => usage().pageView(name);
-export const used = (name: UsageFeature): void => usage().used(name);
-export const usedOnce = (name: UsageFeature): void => usage().usedOnce(name);
-export const shown = (name: UsageTiming): void => usage().shown(name);
+/**
+ * Counting must never break the screen it counts: if the instance cannot be made (no
+ * window, a page address the classifier cannot read) the call is dropped with one warning.
+ */
+let warned = false;
+const safely = (count: (u: Usage) => void): void => {
+  try {
+    count(usage());
+  } catch (err) {
+    if (!warned) appLog.warn('tally', 'usage counting is unavailable on this page', { error: String(err) });
+    warned = true;
+  }
+};
+
+export const pageView = (name: UsagePage): void => safely((u) => u.pageView(name));
+export const used = (name: UsageFeature): void => safely((u) => u.used(name));
+export const usedOnce = (name: UsageFeature): void => safely((u) => u.usedOnce(name));
+export const shown = (name: UsageTiming): void => safely((u) => u.shown(name));

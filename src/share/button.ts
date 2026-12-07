@@ -45,6 +45,8 @@ export type ShareButtonOptions = {
    *  name on aria-label/title). Behavior is identical, including the transient
    *  "Copied" text confirmation. */
   icon?: boolean;
+  /** Called at each click, before the share or copy is attempted (the caller counts use). */
+  onUse?: () => void;
 };
 
 const CONFIRM_TEXT = 'Copied';
@@ -71,6 +73,7 @@ export const renderShareButton = (opts: ShareButtonOptions): HTMLButtonElement =
   };
 
   btn.addEventListener('click', () => {
+    opts.onUse?.();
     const url = btn.dataset['copy'] ?? opts.url;
     // Native share sheet when available (mobile) — feature-detected so the
     // hermetic e2e falls through to the deterministic clipboard path.

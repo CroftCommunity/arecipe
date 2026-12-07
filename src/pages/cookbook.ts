@@ -20,7 +20,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
-import { pageView } from '../tally/app.js';
+import { pageView, shown, used, usedOnce } from '../tally/app.js';
 import { retryOnce } from '../retry.js';
 import { requestPersistence } from '../storage-persist.js';
 import { resolveCookbook, type ReachConfig } from '../social/cookbook.js';
@@ -85,6 +85,7 @@ const mountCookbookShare = (titleGroup: HTMLElement, did: string): void => {
   titleGroup.append(
     renderShareButton({
       url: buildCookbookShareUrl(shareOrigin(), did),
+      onUse: () => used('feature_share'),
       title: 'Cookbook',
       label: 'Share',
       ariaLabel: 'Share this cookbook',
@@ -414,6 +415,7 @@ const renderFeedView = (
       onPhotosToggle: (photosOnly) => {
         state = { ...state, photosOnly };
         prefs.save(state);
+        if (photosOnly) used('feature_filter');
         feedOffset = 0; // the result set changed — back to page 1
         renderCurrent();
       },
@@ -423,12 +425,14 @@ const renderFeedView = (
         else selected.delete(value);
         state = { ...state, facets: { ...state.facets, [dimension]: [...selected] } };
         prefs.save(state);
+        if (checked) used('feature_filter');
         feedOffset = 0;
         renderCurrent();
       },
       onQueryChange: (q) => {
         query = q;
         feedOffset = 0;
+        if (q.trim() !== '') usedOnce('feature_search');
         renderCurrent();
       },
       onSortChange: (sort) => {
@@ -624,6 +628,7 @@ const showFeed = async (
             liked: { entries: cachedAll.filter((e) => likedUris.has(e.uri)), authorsByDid: {} },
           };
       controller = renderFeedView(container, feedContainer, header, cachedEntries, authorsByDid, view, meta.fetchedAt, plannedIndex ?? null);
+      shown('time_cookbook_load');
     } catch (err) {
       log.warn('cookbook', 'cache-first paint failed', { error: String(err) });
     }
@@ -679,6 +684,7 @@ const showFeed = async (
     else {
       const view: FeedViewScope = isOwn ? { subject: you, isOwn } : { subject: you, isOwn, liked: loaded.liked };
       renderFeedView(container, feedContainer, header, loaded.entries, loaded.authorsByDid, view, now, plannedIndex ?? null);
+      shown('time_cookbook_load');
     }
   } catch (err) {
     // Revalidate failed. If we already painted from cache, keep that stale view

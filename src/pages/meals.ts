@@ -17,7 +17,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
-import { pageView } from '../tally/app.js';
+import { pageView, shown, used } from '../tally/app.js';
 import { createResolver } from '../identity/resolve.js';
 import {
   clampMealsPerDay,
@@ -974,6 +974,7 @@ const showPublishedPlans = async (app: HTMLElement): Promise<void> => {
     const render = (list: LocalPlan[]): void => {
       body.replaceChildren(listEl, divider, monthCal);
       renderMonthCal(list);
+      shown('time_meals_load');
       if (list.length === 0) {
         const empty = el('div', 'empty-state');
         empty.append(
@@ -1793,6 +1794,7 @@ export const main = async (
               recipe: { uri: armed.uri, cid: armed.cid, name: armed.name },
               ...(armed.category !== undefined ? { category: armed.category } : {}),
             });
+            used('feature_plan_add');
             armed = null;
             persist();
             renderChips();
@@ -1823,6 +1825,7 @@ export const main = async (
                 recipe: { uri: dragging.item.uri, cid: dragging.item.cid, name: dragging.item.name },
                 ...(dragging.item.category !== undefined ? { category: dragging.item.category } : {}),
               });
+              used('feature_plan_add');
             }
           } else {
             const srcDay = plan.weeks[dragging.wi]?.days[dragging.di];

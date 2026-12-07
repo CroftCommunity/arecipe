@@ -42,7 +42,7 @@ export const REGISTRY = {
     page_usage: { type: 'page', expires: UNTIL, disclosure: 'That this Usage data screen was opened' },
 
     // ── things done ──────────────────────────────────────────────────────────
-    feature_search: { type: 'feature', expires: UNTIL, disclosure: 'That the search box was used during a visit to Browse (not what was typed)' },
+    feature_search: { type: 'feature', expires: UNTIL, disclosure: 'That the search box was used during a visit to Browse or a cookbook (not what was typed)' },
     feature_filter: { type: 'feature', expires: UNTIL, disclosure: 'That a filter was turned on while browsing (not which one)' },
     feature_cook_focus: { type: 'feature', expires: UNTIL, disclosure: 'That cook mode was started' },
     feature_share: { type: 'feature', expires: UNTIL, disclosure: 'That the share button was used (not what was shared, or with whom)' },

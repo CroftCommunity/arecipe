@@ -12,7 +12,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
-import { pageView } from '../tally/app.js';
+import { pageView, shown, used } from '../tally/app.js';
 import { createRecipeCache, type CachedRecipe } from '../recipes/cache.js';
 import { createExclusions } from '../recipes/exclusions.js';
 import { dishKeyOf, isPrimaryVersion, siblingsOf } from '../recipes/model.js';
@@ -434,6 +434,7 @@ const makeAgentLoader = (): AgentLoader => {
  * screen wake lock for the duration (silent where unsupported) so the phone
  * doesn't sleep mid-recipe; exiting by any route releases it. */
 const mountFocus = (entry: CachedRecipe): void => {
+  used('feature_cook_focus');
   const wakeLock = createScreenWakeLock();
   // Running-timers strip in the focus top bar (A-D6): read-only, silent when
   // idle. Its tick is stopped on every exit route alongside the wake lock.
@@ -504,6 +505,7 @@ const paintVersion = (
     titleRow.append(
       renderShareButton({
         url: buildRecipeShareUrl(shareOrigin(), uri, author),
+        onUse: () => used('feature_share'),
         title: name ?? 'Recipe',
         label: 'Share',
         ariaLabel: 'Share this recipe',
@@ -704,6 +706,7 @@ const main = async (): Promise<void> => {
     const host = el('section', 'version-host');
     content.replaceChildren(host);
     paintVersion(host, entry, uri, author, getAgent, { checkStale: fromCache });
+    shown('time_recipe_load');
     log.debug('shell', 'mounted', { page: 'recipe', uri });
     // Sibling discovery is a background enhancement — the detail is already up.
     void mountVersionFlip(content, host, uri, entry, author, getAgent).catch((err: unknown) => {
