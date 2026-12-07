@@ -549,7 +549,7 @@ design as it was assessed; they are not rewritten (recorded as deliberate).
 
 | # | Question | Recommendation | Tag |
 |---|---|---|---|
-| Q1 | What does arecipe count? | The list below | PHASE-GATED (before phase 2) |
+| Q1 | ~~What does arecipe count?~~ | **RESOLVED 2026-12-07 (owner): the list below, as recommended** (answer "A" to the walked question) | resolved → phase 2 |
 | Q2 | The exact replacement for "no backend … no analytics warehouse" | Drafted in the phase 7 PR for the owner to edit | PHASE-GATED (phase 7) |
 
 **Q1, the recommended list** (96 wire names of the 512 allowed: 17 + 10 + 8×7 + 6 + 7):
@@ -714,14 +714,14 @@ wiring e2e and by one real visit read back with `tally show`. Spot-check: croft-
 Execution, continuing. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
 
 - Done: Phase 0 (D1–D4) and phase 1 (croft-pwa #40, merged and observed live).
-- Next: phase 2, **blocked on Q1** (what is counted). The build branch
+- Next: phase 2. Q1 was answered 2026-12-07 (the recommended list), so it is unblocked. The build branch
   `claude/usage-measurement-arecipe-build` (draft PR #116, worktree
   `CroftC/worktrees/usage-measurement/arecipe`) already holds the dependency at croft-pwa
   `46fb28b`. Base: arecipe `origin/main` `262660d`.
 - File to load: `~/.claude/coding-agents/skills/phase-plan/execute.md` (the Skill tool does
   not list phase-plan; read the file).
 - Locked: R5, R6, R11, R23, O8 from the parent plan; items 6–17 unless overridden.
-- Open: Q1 gates phase 2; Q2 and the M4 Android run gate phase 7.
+- Open: Q2 and the M4 Android run gate phase 7.
 - Standing commit OK: merge at will within this feature (owner, 2026-11-30); converges
   asked each time, with the dry run; a claim file before landing on a main.
 - A preview exists for #116 at `https://arecipe.app/pr-preview/pr-116/`; remove it when
