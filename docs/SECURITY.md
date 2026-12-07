@@ -194,6 +194,28 @@ risks."
   under the enforced policy and asserted to fire zero
   `securitypolicyviolation` events before a build can deploy.
 
+## Usage counts — what is stored on the device
+
+arecipe counts its own use with `croft-pwa/tally` (`src/tally/`; `CLAUDE.md` § Usage
+counts). The data is counter names and numbers. It holds no identifier for the device, the
+session or the person, and no content.
+
+- **Stored in `localStorage`:** the counts and what has been sent (`…:counts`, `…:sends`),
+  the day the daily region counter last ran (`…:day`), and the sharing choice
+  (`…:sharing`). In `sessionStorage`: the id of the previous screen in this tab
+  (`…:previous`), used to count a declared move and never sent. The prefix is
+  `tally:arecipe` on the published site, `tally:arecipe:preview` on a PR preview and
+  `tally:arecipe:local` on a local build.
+- **The local event list** (the last fifty counters, with a time and the screen's path) is
+  for the Usage data page and is never sent. The path is `location.pathname` only: a
+  recipe's address carries its author in the query, and the query is never read.
+- **Nothing is sent from any build today.** The build is given no receiver address, so a
+  report is written to the debug console. This section is updated in the change that
+  turns sending on.
+- **What the gate cannot reach:** the suite runs on loopback, so the published-site branch
+  (plain keys, a receiver) is covered by unit tests of `src/tally/app.ts`, not by a
+  browser test.
+
 ## Calendar publish (opt-in, advanced) — a deliberate carve-out
 
 One optional, **off-by-default**, device-local feature relaxes the invariant this

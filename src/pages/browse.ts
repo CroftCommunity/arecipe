@@ -9,6 +9,7 @@ import { renderAddCookPanel } from '../social/add-cook-panel.js';
 import { createResolver, type ResolvedIdentity } from '../identity/resolve.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView, shown as screenShown, used, usedOnce } from '../tally/app.js';
 import { createRecipeCache, type CachedRecipe } from '../recipes/cache.js';
 import { createExclusions } from '../recipes/exclusions.js';
 import { collapseVersions } from '../recipes/model.js';
@@ -262,6 +263,8 @@ const main = async (): Promise<void> => {
   const renderCurrent = (): void => {
     if (current === null) return;
     const { eligible, shown, effective } = computeShown();
+    // The first time anything is on screen (once per page view; later renders are ignored).
+    if (shown.length > 0) screenShown('time_browse_first_result');
     // A plain count of the eligible pool: "N recipes"; with an on-tab filter
     // active, the honest "X of N recipes" ("X/N" at phone widths, where the
     // long form pushes the reset + count off the controls row).
@@ -377,6 +380,7 @@ const main = async (): Promise<void> => {
         state = { ...state, photosOnly };
         browsePrefs.save(state);
         browseOffset = 0; // the result set changed — back to page 1
+        if (photosOnly) used('feature_filter');
         log.debug('browse', 'filter changed', { photosOnly: state.photosOnly });
         renderCurrent();
       },
@@ -387,12 +391,15 @@ const main = async (): Promise<void> => {
         state = { ...state, facets: { ...state.facets, [dimension]: [...selected] } };
         browsePrefs.save(state);
         browseOffset = 0;
+        if (checked) used('feature_filter');
         log.debug('browse', 'facets changed', { dimension, selected: [...selected] });
         renderCurrent();
       },
       onQueryChange: (q) => {
         query = q;
         browseOffset = 0; // a new query set → back to page 1
+        // The box fires on every typing pause: counted once per visit, never the words.
+        if (q.trim() !== '') usedOnce('feature_search');
         log.debug('browse', 'query changed', { length: q.trim().length });
         renderCurrent();
       },
@@ -803,6 +810,7 @@ const main = async (): Promise<void> => {
     });
   }
 
+  pageView('page_browse');
   mountShell(app, content);
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', { page: 'browse' });

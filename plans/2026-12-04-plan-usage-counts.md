@@ -3,8 +3,9 @@
 Date: 2026-12-04. Parent: `discovery/alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md`
 (M5; rules R5, R6, R11, R15, R16, R23; owner decisions O8, O12). Contract: croft-pwa
 `docs/TALLY-CONTRACT.md` (version 2).
-Status: Pass 3 complete (2026-12-04): ready to start Phase 0 and phase 1. One owner
-question open (Q1, the list of what is counted), which gates phase 2. Nothing is built.
+Status: phases 0–6 built (2026-12-07); see § Execution Log. Nothing is sent from any
+build. Phase 7 (sending on) is not started and is gated on the owner: the Android check of
+croft-pwa, the converge, and the wording (Q2).
 
 ## Problem Statement
 
@@ -157,7 +158,11 @@ longer exists).
   - The wipe has no hermetic e2e route: the danger zone mounts only with a real session
     (`src/pages/account.ts:647`). Phase 6's wiring is therefore two unit tests that meet in
     the middle, stated there.
-- [ ] **D2: Does the pinned install pass arecipe's own gate and CI?** Local half answered
+- [x] **D2: Does the pinned install pass arecipe's own gate and CI?** CI half answered
+  2026-12-04 on the draft build PR (arecipe #116): `test` passed, so `npm ci` fetches the
+  git-pinned package in CI; `security / deps` shows one blocking finding, the same one as
+  on the plan-only PR (zod, GHSA-mrhx-c7xc-m3w5, already on main), and nothing about
+  croft-pwa. Local half answered
   2026-12-04: `npm install github:CroftCommunity/croft-pwa#46fb28b` (the merge of croft-pwa
   #40) changes ten lines (one dependency, one lock entry, licence `AGPL-3.0-or-later`, no
   transitive packages); lint, typecheck and build pass with it present. The library and
@@ -196,9 +201,17 @@ longer exists).
   names onto a second line. Probe deleted.
 
 **Done when:** D1–D4 are written into Verified Assumptions and phases 4–5 name functions,
-not directories.
+not directories. **Done 2026-12-04:** all four answered above; D1 changed Q1's list, which
+is with the owner.
 
-### Phase 1: The library carries what every app needs (croft-pwa) — BUILT, in review (croft-pwa #40)
+### Phase 1: The library carries what every app needs (croft-pwa) — ✅ SHIPPED and observed (croft-pwa #40, `46fb28b`)
+
+**Observed 2026-12-04, 22:08Z** (deploy run 47433581307): a browser profile that had
+counted pages under the old build (`239982e`) took the update, and the new build
+(`46fb28b`) posted those waiting counts; the receiver answered 200, six added, nothing
+dropped; the stored keys were the same unnamed five. The test visits added about thirty
+counts to croft-pwa's totals for 4 December, under region `europe` (the probe pins a time
+zone).
 
 **Outcome, 2026-12-04** (commits `7741312`, `629deb2`, `d1e1ed9`, `aa90004` on
 `claude/usage-measurement-library-shared`; gate 796 unit, 142 e2e). Deviations from the
@@ -275,7 +288,7 @@ published site's remembered page is stale by one hop. arecipe closes this for it
 phase 3 (a visit from a preview address is not a move); croft-pwa's site gets the same
 line in 1b.
 
-### Phase 2: arecipe installs the library and declares its registry
+### Phase 2: arecipe installs the library and declares its registry — ✅ BUILT 2026-12-07 (see § Execution Log)
 
 **Goal:** arecipe's build contains the library, and what arecipe counts is one typed
 module, published.
@@ -313,7 +326,7 @@ an undeclared name (tried once by hand and recorded), and `npm run test` is gree
 **Validation:** light — the gate, and the PR's own CI run read (D2).
 **Depends on:** phase 1, D2. Lands in the same PR as phases 3–6; never alone on main.
 
-### Phase 3: Page views
+### Phase 3: Page views — ✅ BUILT 2026-12-07 (see § Execution Log)
 
 **Goal:** opening any page adds one to that page's counter, on the device only.
 
@@ -355,7 +368,7 @@ bounced Cookbook visit counts Browse and not Cookbook. `npm run test`.
 **Depends on:** phase 2. **Never lands without phase 4:** counting with no page to read it
 on and no switch is exactly what this design forbids.
 
-### Phase 4: The "Usage data" page
+### Phase 4: The "Usage data" page — ✅ BUILT 2026-12-07 (see § Execution Log)
 
 **Goal:** a cook can read everything counted, the exact next report, and turn sharing off.
 
@@ -381,7 +394,7 @@ must show the console as its destination and its own storage name).
 the page and build (`usage.html`, `usage.ts`, `build.mjs`), then styles and the Settings
 link, then the test lists and documents.
 
-### Phase 5: Features, timings and moves
+### Phase 5: Features, timings and moves — ✅ BUILT 2026-12-07 (see § Execution Log)
 
 **Goal:** the registry's remaining names are recorded where they happen.
 
@@ -411,7 +424,7 @@ page shows each kind after the matching action. `npm run test`. Mutation run ove
 **Depends on:** phase 4, D1, D3. Each sub-phase is its own commit and at most three source
 files plus tests; a feature whose handler sits in a fourth file moves to its own commit.
 
-### Phase 6: The wipe keeps "sharing off"
+### Phase 6: The wipe keeps "sharing off" — ✅ BUILT 2026-12-07 (see § Execution Log)
 
 - `src/account/wipe.ts`: read the sharing choice before `storage.clear()` and write an
   "off" back after. `LocalWipeDeps.storage` is `Pick<Storage, 'clear'>` today and widens to
@@ -537,7 +550,7 @@ design as it was assessed; they are not rewritten (recorded as deliberate).
 
 | # | Question | Recommendation | Tag |
 |---|---|---|---|
-| Q1 | What does arecipe count? | The list below | PHASE-GATED (before phase 2) |
+| Q1 | ~~What does arecipe count?~~ | **RESOLVED 2026-12-07 (owner): the list below, as recommended** (answer "A" to the walked question) | resolved → phase 2 |
 | Q2 | The exact replacement for "no backend … no analytics warehouse" | Drafted in the phase 7 PR for the owner to edit | PHASE-GATED (phase 7) |
 
 **Q1, the recommended list** (96 wire names of the 512 allowed: 17 + 10 + 8×7 + 6 + 7):
@@ -697,17 +710,70 @@ wiring e2e and by one real visit read back with `tally show`. Spot-check: croft-
 - Table updated to match.
 **Confirmed ready:** ready to start Phase 0 and phase 1. Phase 2 onward is gated on Q1.
 
+## Execution Log
+
+### Phases 2–6, built 2026-12-07 on `claude/usage-measurement-arecipe-build` (PR #116)
+
+Commits: `505b64c` (phase 2), `1740e90` (3), `f2260a6` (4), `025d1cb` and the search-test
+commit after it (5), `de6bdfe` (6), `2075d9f` (log levels). Gate at the end: `npm run test`
+green — 1333 unit, 363 e2e.
+
+**What differs from the plan text above, and why:**
+1. **Feature names start `feature_`, not `feat_`.** The contract (§ 2) fixes the prefix
+   per kind; the proof's `feat_` predates it. Decision 13 holds for timings and moves.
+   "Saved" is two names, `feature_draft_save` and `feature_publish`.
+2. **A page view is counted beside `mountShell`,** so the return leg of a sign-in (which
+   forwards before anything is shown) is not counted. Decision 15 said both loads would
+   be; counting only a screen that was shown is the same rule as for every other bounce.
+3. **Search is counted on a cookbook as well as on Browse** (both have the box), once per
+   visit to each; the disclosure says so.
+4. **`time_meals_load` fires when the list of published plans has been drawn,** not at the
+   shell mount D3 named: the mount shows "loading…", which is not the plans.
+5. **The shared modules do not import counting.** The share button takes `onUse` and the
+   guide's highlight takes `onJump`; the theme switch is counted in `nav.ts`. So their
+   unit tests run unchanged.
+6. **Counting cannot break a screen:** `pageView`, `used`, `usedOnce` and `shown` drop the
+   call with one warning if the instance cannot be made.
+7. **The wiring test's "in the next-report preview" is true only before the first send.**
+   A page sends what is due as it loads (on a local build, to the console), so by the time
+   the cook reaches Usage data the recipe view shows as "sent 1" and the next report holds
+   what came after. The e2e asserts exactly that, and separately that the report made at
+   load carried the recipe view.
+8. **The guide entry had to be reworded once:** its question phrasings pulled one of the
+   guide search's 24 fixed questions off its right answer (20/24 against a floor of 21).
+9. **Local builds use the storage name `local`, previews `preview`** (the plan said "the
+   separate name").
+
+**Tests that could fail, and did when the code was broken on purpose:** an undeclared name
+fails the typecheck; a deleted page line, and an undeclared literal, fail the scan; in the
+browser suite — a filter counted when turned off, search counted at every pause, an empty
+search counted (this one survived at first; the test now types spaces), a timing counted
+twice, the query kept in the page label, a guide deep link counted as a jump; in the unit
+suite — a preview given the receiver, the published site given a storage name, the
+preview exception removed, the safety wrapper rethrowing, the wipe keeping an "on", the
+wipe's key pattern loosened. One change no test noticed turned out to be code that guarded
+nothing (the library's info lines mapped down to debug) and was removed.
+
+**Not proven end to end** (recorded in `TODO.md`): `feature_publish`, `feature_plan_add`,
+`time_cookbook_load`, `time_meals_load`, the moves browse → cookbook, cookbook → recipe and
+Menu → recipe (the hermetic suite cannot sign in or build a plan from real recipes); the
+wipe through the real danger zone; the published-site branch of `app.ts`.
+
+**Documents done in their phases:** `measure-proof/README.md` (2); `CLAUDE.md`,
+`docs/SECURITY.md` (3); `README.md`, the user guide (4); `TODO.md` (6). CroftC
+`.claude/SHARED-CODE.md` consumer row: its own PR.
+
 ## Next pass
 
-Execution. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
+Execution, phase 7 only. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
 
-- Worktrees under `CroftC/worktrees/usage-measurement/`: `arecipe` on
-  `claude/usage-measurement-arecipe` (base `efec756`); `croft-pwa` needs a new branch from
-  `origin/main` (`239982e`) for phase 1. Re-check both with `git fetch && git log -1 origin/main`.
-- File to load: `~/.claude/coding-agents/skills/phase-plan/execute.md` (the Skill tool does
-  not list phase-plan; read the file).
-- Locked: R5, R6, R11, R23, O8 from the parent plan; items 6–17 unless overridden.
-- Open: Q1 gates phase 2; Q2 and the Android run gate phase 7.
+- Done: phases 0–6. Phase 1 is live on croft-pwa; phases 2–6 are arecipe PR #116.
+- Phase 7 is gated on three things, all the owner's: the Android check of croft-pwa
+  (parent plan M4; the phone must be connected), the converge of the receiver's copy of
+  arecipe's registry (ask, with the dry run; it restarts every tenant today), and the
+  wording (Q2), which is drafted in that PR.
+- File to load: `~/.claude/coding-agents/skills/phase-plan/execute.md`.
 - Standing commit OK: merge at will within this feature (owner, 2026-11-30); converges
-  asked each time, with the dry run; a claim file before landing on a main.
-- First: D2 and D4, then phase 1a, then 1b.
+  asked each time; a claim file before landing on a main.
+- A preview exists for #116 at `https://arecipe.app/pr-preview/pr-116/`; remove it when
+  the PR merges or closes (arecipe `CLAUDE.md` § Previews).

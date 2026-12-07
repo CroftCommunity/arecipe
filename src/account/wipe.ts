@@ -4,7 +4,8 @@
 //    applyWrites batches. exchange.recipe.* — and anything else, e.g.
 //    app.bsky.* — survives by construction, not by a denylist.
 //  - Local: clear localStorage (settings/prefs/hints), delete our IndexedDB
-//    databases, drop the service worker's arecipe-* caches.
+//    databases, drop the service worker's arecipe-* caches. One thing is kept:
+//    a "usage sharing is off" choice, because the default is on.
 // A wipe is NOT a sign-out: the OAuth library's own session store is
 // deliberately untouched; the post-wipe reload restores the session and the
 // boot flow re-stamps the landing hint.
@@ -84,7 +85,7 @@ export const wipePdsArecipeData = async (
 type CacheStoreLike = { keys: () => Promise<string[]>; delete: (name: string) => Promise<boolean> };
 
 export type LocalWipeDeps = {
-  storage?: Pick<Storage, 'clear'>;
+  storage?: Pick<Storage, 'clear' | 'length' | 'key' | 'getItem' | 'setItem'>;
   indexedDb?: Pick<IDBFactory, 'deleteDatabase'>;
   cacheStore?: CacheStoreLike;
 };
@@ -99,11 +100,30 @@ const deleteDb = (idb: Pick<IDBFactory, 'deleteDatabase'>, name: string): Promis
     req.onblocked = () => resolve();
   });
 
-/** Clear this device: all localStorage, our IndexedDB databases, and the
- * service worker's arecipe-* caches (the sw.ts naming scheme). */
+/** The usage-sharing choice (src/tally/): `tally:arecipe:sharing`, or under a build's own
+ * storage name on a preview or local build. Only this app's, and only that key. */
+const SHARING_KEY = /^tally:arecipe(:[a-z0-9][a-z0-9-]*)?:sharing$/;
+
+/** Every "sharing is off" this device holds. Sharing of usage counts is ON by default, so
+ * a wipe that cleared an "off" would silently turn it back on; the refusal outlives the
+ * wipe. A stored "on" is not kept: it is the default. */
+const sharingRefusals = (storage: NonNullable<LocalWipeDeps['storage']>): string[] => {
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i += 1) {
+    const key = storage.key(i);
+    if (key !== null && SHARING_KEY.test(key) && storage.getItem(key) === 'off') keys.push(key);
+  }
+  return keys;
+};
+
+/** Clear this device: all localStorage (keeping only a "usage sharing is off" choice),
+ * our IndexedDB databases, and the service worker's arecipe-* caches (the sw.ts naming
+ * scheme). */
 export const wipeLocalData = async (deps: LocalWipeDeps = {}): Promise<void> => {
   const storage = deps.storage ?? window.localStorage;
+  const refusals = sharingRefusals(storage);
   storage.clear();
+  for (const key of refusals) storage.setItem(key, 'off');
   const idb = deps.indexedDb ?? window.indexedDB;
   for (const name of ARECIPE_DBS) await deleteDb(idb, name);
   const cacheStore = deps.cacheStore ?? (typeof caches === 'undefined' ? undefined : caches);
@@ -112,5 +132,5 @@ export const wipeLocalData = async (deps: LocalWipeDeps = {}): Promise<void> => 
       if (name.startsWith('arecipe-')) await cacheStore.delete(name);
     }
   }
-  log.info('wipe', 'local data cleared', { dbs: ARECIPE_DBS.length });
+  log.info('wipe', 'local data cleared', { dbs: ARECIPE_DBS.length, sharingOffKept: refusals.length });
 };

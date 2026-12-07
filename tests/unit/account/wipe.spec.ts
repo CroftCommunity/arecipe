@@ -6,6 +6,8 @@
 // dropped. A wipe is not a sign-out — nothing here touches the OAuth store.
 import type { Agent } from '@atproto/api';
 import { describe, expect, it, vi } from 'vitest';
+import { createSharing, createTally } from 'croft-pwa/tally';
+import { REGISTRY } from '../../../src/tally/registry.js';
 import {
   ARECIPE_DBS,
   ARECIPE_NSID_PREFIX,
@@ -159,8 +161,10 @@ describe('wipeLocalData', () => {
         return Promise.resolve(true);
       },
     };
-    await wipeLocalData({ storage: { clear }, indexedDb, cacheStore });
+    const storage = { clear, length: 0, key: () => null, getItem: () => null, setItem: vi.fn() };
+    await wipeLocalData({ storage, indexedDb, cacheStore });
     expect(clear).toHaveBeenCalledOnce();
+    expect(storage.setItem).not.toHaveBeenCalled();
     expect(deleted).toEqual([...ARECIPE_DBS]);
     expect(deleted).toContain('arecipe');
     expect(deleted).toContain('arecipe-drafts');
@@ -177,10 +181,107 @@ describe('wipeLocalData', () => {
     };
     await expect(
       wipeLocalData({
-        storage: { clear: vi.fn() },
+        storage: { clear: vi.fn(), length: 0, key: () => null, getItem: () => null, setItem: vi.fn() },
         indexedDb,
         cacheStore: { keys: () => Promise.resolve([]), delete: () => Promise.resolve(true) },
       }),
     ).resolves.toBeUndefined();
+  });
+});
+
+// "Delete my data" clears everything this device holds — but sharing of usage counts is ON
+// by default, so clearing a cook's "off" would silently turn sharing back on. The refusal
+// is kept; everything else usage counting stored goes. The choice is written and read back
+// here with the library itself, so the key's name and value are the library's, not this
+// test's (plans/2026-12-04-plan-usage-counts.md, phase 6).
+describe('wipeLocalData and the usage-sharing choice', () => {
+  const noDb = {
+    deleteDatabase: () => {
+      const req = { onsuccess: null as null | (() => void), onerror: null, onblocked: null };
+      queueMicrotask(() => req.onsuccess?.());
+      return req as unknown as IDBOpenDBRequest;
+    },
+  };
+  const noCaches = { keys: () => Promise.resolve([]), delete: () => Promise.resolve(true) };
+
+  /** A Storage backed by a Map, as much of it as the wipe and the library use. */
+  const fakeStorage = () => {
+    const data = new Map<string, string>();
+    return {
+      data,
+      get length() {
+        return data.size;
+      },
+      key: (index: number) => [...data.keys()][index] ?? null,
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+      removeItem: (key: string) => void data.delete(key),
+      clear: () => data.clear(),
+    };
+  };
+  const sharingOf = (storage: ReturnType<typeof fakeStorage>, storageName?: string) =>
+    createSharing({ app: REGISTRY.app, storage, privacySignal: () => false, ...(storageName ? { storageName } : {}) });
+  const countSomething = (storage: ReturnType<typeof fakeStorage>, storageName?: string): void => {
+    createTally({
+      registry: REGISTRY,
+      storage,
+      transport: () => Promise.resolve({ action: 'mark-sent' as const }),
+      sharing: sharingOf(storage, storageName).on,
+      timeZone: () => 'Europe/Lisbon',
+      log: { debug: () => undefined, info: () => undefined, warn: () => undefined },
+      ...(storageName ? { storageName } : {}),
+    }).record('page_recipe');
+  };
+
+  it('a cook who turned sharing off still has it off after the wipe, and nothing else of the counts remains', async () => {
+    const storage = fakeStorage();
+    storage.setItem('theme', 'dark');
+    sharingOf(storage).choose(false);
+    countSomething(storage);
+    expect([...storage.data.keys()].filter((key) => key.startsWith('tally:')).length).toBeGreaterThan(1);
+
+    await wipeLocalData({ storage, indexedDb: noDb, cacheStore: noCaches });
+
+    expect(sharingOf(storage).state()).toEqual({ on: false, because: 'you', saved: true });
+    expect([...storage.data.keys()]).toHaveLength(1);
+    expect(storage.getItem('theme')).toBeNull();
+  });
+
+  it('keeps an "off" made on a preview or a local build under that build’s own name', async () => {
+    const storage = fakeStorage();
+    sharingOf(storage, 'preview').choose(false);
+    sharingOf(storage, 'local').choose(false);
+    countSomething(storage, 'preview');
+    await wipeLocalData({ storage, indexedDb: noDb, cacheStore: noCaches });
+    expect(sharingOf(storage, 'preview').state().on).toBe(false);
+    expect(sharingOf(storage, 'local').state().on).toBe(false);
+    expect(sharingOf(storage).state()).toEqual({ on: true, because: 'default', saved: true });
+    expect([...storage.data.keys()]).toHaveLength(2);
+  });
+
+  it('keeps nothing when sharing was chosen on: the default is on, and a wipe is a wipe', async () => {
+    const storage = fakeStorage();
+    sharingOf(storage).choose(true);
+    countSomething(storage);
+    await wipeLocalData({ storage, indexedDb: noDb, cacheStore: noCaches });
+    expect([...storage.data.keys()]).toEqual([]);
+    expect(sharingOf(storage).state()).toEqual({ on: true, because: 'default', saved: true });
+  });
+
+  it('keeps nothing when no choice was ever made', async () => {
+    const storage = fakeStorage();
+    countSomething(storage);
+    await wipeLocalData({ storage, indexedDb: noDb, cacheStore: noCaches });
+    expect([...storage.data.keys()]).toEqual([]);
+  });
+
+  it('does not keep another app’s choice, or a key that merely looks similar', async () => {
+    const storage = fakeStorage();
+    storage.setItem('tally:croft-pwa:sharing', 'off');
+    storage.setItem('tally:arecipe-other:sharing', 'off');
+    storage.setItem('tally:arecipe:sharing:extra', 'off');
+    storage.setItem('xtally:arecipe:sharing', 'off');
+    await wipeLocalData({ storage, indexedDb: noDb, cacheStore: noCaches });
+    expect([...storage.data.keys()]).toEqual([]);
   });
 });

@@ -155,6 +155,30 @@ browsers in `~/Library/Caches/ms-playwright` serve a stock `npm run test`.
     survive a history rewrite). Prefer a trailer for new changes; use the seed for
     backlog.
 
+## Usage counts (tally)
+
+arecipe counts how it is used with the shared library `croft-pwa/tally` (installed at a
+pinned commit; `package.json`). Counting is on the device, shown in full on the Usage data
+page, and carries no identity: a counter is a name and a number.
+
+- **`src/tally/registry.ts` is the one place a counter is declared.** A name that is not
+  there fails `npm run typecheck` and is refused at run time. No name may carry content:
+  not which recipe, not whose cookbook, not what was typed.
+- **Record through `src/tally/app.ts`:** `pageView('page_…')` beside a page's `mountShell`
+  (after any redirect, so a bounced visit is not counted where it never showed),
+  `used('feature_…')`, `usedOnce('feature_…')`, `shown('time_…')`.
+  `tests/unit/tally/recorded.spec.ts` fails if a declared name is recorded nowhere, or if
+  code names a counter that is not declared.
+- **A new counter goes to the receiver first.** The receiver drops names it does not know:
+  copy the registry to croft-stack `tally/deploy/registries/arecipe.json` and converge it
+  before this app deploys with the new name. (Until arecipe sends, there is no copy yet.)
+- **Where a build counts:** the published site uses the library's plain keys
+  (`tally:arecipe:…`); a PR preview uses `tally:arecipe:preview:…` and a local build
+  `tally:arecipe:local:…`, and neither ever sends. Previews share the published site's
+  origin, so without that name a preview visit would be sent by the real site.
+- Plan and decisions: `plans/2026-12-04-plan-usage-counts.md`. `measure-proof/` is the
+  earlier experiment, not this code.
+
 ## Previews on a PR — and the agent gotcha
 
 A same-repo PR against `main` can get a live, read-only copy of the built app at

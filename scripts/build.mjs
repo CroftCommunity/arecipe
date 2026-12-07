@@ -164,6 +164,7 @@ const PAGES = [
   'signin',
   'user-guide',
   'changelog',
+  'usage',
 ];
 const HTML = {
   'index.html': 'browse',
@@ -183,6 +184,7 @@ const HTML = {
   'signin.html': 'signin',
   'user-guide.html': 'user-guide',
   'changelog.html': 'changelog',
+  'usage.html': 'usage',
 };
 
 rmSync('dist', { recursive: true, force: true }); // no stale artifacts
@@ -232,7 +234,14 @@ for (const [outPath, meta] of Object.entries(result.metafile.outputs)) {
 }
 
 // Hashed styles.
-const cssBytes = readFileSync('styles.css');
+// The usage panel's own layout ships with the library as a file (the policy is
+// style-src 'self'), so it rides in the one hashed stylesheet. styles.css maps the two
+// custom properties it reads onto arecipe's tokens.
+const cssBytes = Buffer.concat([
+  readFileSync('styles.css'),
+  Buffer.from('\n'),
+  readFileSync('node_modules/croft-pwa/lib/tally/panel.css'),
+]);
 const cssName = `styles-${createHash('sha256').update(cssBytes).digest('hex').slice(0, 8)}.css`;
 writeFileSync(`dist/${cssName}`, cssBytes);
 
@@ -332,6 +341,17 @@ writeFileSync('dist/friends.html', injectCsp(readFileSync('friends.html', 'utf8'
 // agents.md (canonical guide) ship verbatim; agents.html is GENERATED from
 // agents.md here — same chrome treatment as calendar-setup.html (hashed CSS +
 // SRI + CSP), so the mirror can never drift from the canonical Markdown.
+// What the app counts, published (croft-pwa docs/TALLY-CONTRACT.md § 3): the registry
+// module itself, bundled and written out, so the public file cannot drift from the code.
+// It is in the release manifest like every dist file; it is NOT precached — it is for the
+// public and for the usage receiver's pinned copy, and no page reads it.
+{
+  const dir = mkdtempSync(join(tmpdir(), 'arecipe-tally-'));
+  buildSync({ entryPoints: ['src/tally/registry.ts'], bundle: true, format: 'esm', outdir: dir });
+  const { REGISTRY } = await import(pathToFileURL(join(dir, 'registry.js')).href);
+  writeFileSync('dist/tally-registry.json', `${JSON.stringify(REGISTRY, null, 2)}\n`);
+  rmSync(dir, { recursive: true, force: true });
+}
 copyFileSync('llms.txt', 'dist/llms.txt');
 copyFileSync('agents.md', 'dist/agents.md');
 writeFileSync(

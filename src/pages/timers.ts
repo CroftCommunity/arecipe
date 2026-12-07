@@ -7,6 +7,7 @@
 import { mountBuildStamp } from '../build-stamp.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView, used } from '../tally/app.js';
 import { registerServiceWorker } from '../sw-register.js';
 import { createTimerAlarm } from '../timers/timer-alarm.js';
 import { createTimerPrefs } from '../timers/timer-prefs.js';
@@ -178,6 +179,7 @@ const main = async (): Promise<void> => {
     const timer = createTimer({ label: labelInput.value.trim(), durationMs, now: Date.now() });
     timers = addTimer(timers, timer);
     void store.save(timer);
+    used('feature_timer_start');
     labelInput.value = '';
     minutes.value = '';
     seconds.value = '';
@@ -201,6 +203,7 @@ const main = async (): Promise<void> => {
   content.append(form, notifySection, listEl, emptyMsg);
   paint();
 
+  pageView('page_timers');
   mountShell(app, content);
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', { page: 'timers' });

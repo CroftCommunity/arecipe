@@ -13,6 +13,7 @@ import { requestSwReleaseMeta } from './release/sw-meta.js';
 import { checkOriginManifest } from './release/verify.js';
 import { log } from './log.js';
 import { initThemeToggle } from './theme.js';
+import { used } from './tally/app.js';
 
 const el = (tag: string, className?: string, text?: string): HTMLElement => {
   const node = document.createElement(tag);
@@ -60,6 +61,7 @@ export const renderTopbar = (): HTMLElement => {
   themeToggle.type = 'button';
   themeToggle.dataset['testid'] = 'theme-toggle';
   initThemeToggle(themeToggle);
+  themeToggle.addEventListener('click', () => used('feature_theme_toggle'));
   const gear = el('a', 'nav-gear', '⚙') as HTMLAnchorElement;
   gear.href = './settings.html';
   gear.dataset['testid'] = 'nav-settings';

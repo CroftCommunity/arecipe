@@ -5,12 +5,14 @@
 import { mountBuildStamp } from '../build-stamp.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { registerServiceWorker } from '../sw-register.js';
 import { renderChangelog } from './changelog-view.js';
 
 const main = (): void => {
   const app = document.getElementById('app');
   if (app === null) return;
+  pageView('page_changelog');
   mountShell(app, renderChangelog());
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', { page: 'changelog' });

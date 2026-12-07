@@ -1,5 +1,11 @@
 # measure-proof — RUN-MEASURE-01
 
+> **This directory is the experiment record, not the app's code.** The design it proved
+> was built as a shared library, `croft-pwa/tally`, which arecipe installs
+> (`package.json`) and uses from `src/tally/` (registry: `src/tally/registry.ts`; plan:
+> `plans/2026-12-04-plan-usage-counts.md`). The proof's YAML registry, generator and wire
+> shape are not what runs. Nothing here is imported by the app or run by its gate.
+
 Scratch **experiment** repo proving out a counter-based, registry-driven
 usage-measurement design for PWA/SPA properties. Deliverables are **findings,
 goldens, and harnesses** — not a product. Extraction into a real repo is a

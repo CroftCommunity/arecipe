@@ -8,6 +8,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { retryOnce } from '../retry.js';
 import { getSessionSince } from '../auth/session-hint.js';
 import { mountMembersList } from '../social/cookbook-members-view.js';
@@ -654,6 +655,7 @@ const main = async (): Promise<void> => {
     );
   }
 
+  pageView('page_account');
   mountShell(app, content);
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', { page: 'account', signedIn: agent !== null });

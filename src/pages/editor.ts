@@ -7,6 +7,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { referenceIconLink } from '../icons.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView, used } from '../tally/app.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { createDraftStore, type DraftStatus } from '../recipes/drafts-local.js';
 import { removeDraftFromPds, syncDraftToPds } from '../recipes/drafts-sync.js';
@@ -183,6 +184,7 @@ const main = async (): Promise<void> => {
   actions.append(saveButton, publishButton);
   content.append(actions, status);
 
+  pageView('page_editor');
   mountShell(app, content);
   void mountBuildStamp(app);
   void registerServiceWorker();
@@ -252,6 +254,7 @@ const main = async (): Promise<void> => {
     void drafts
       .save(currentFields(), draftId, statusSelect.value as DraftStatus)
       .then(async (draft) => {
+        used('feature_draft_save');
         draftId = draft.id;
         status.textContent = `draft saved ${draft.savedAt}`;
         // Backup to the PDS when signed in (public — disclosed below). If the
@@ -311,6 +314,7 @@ const main = async (): Promise<void> => {
           await removeDraftFromPds(boundAgent, draftId);
         }
         status.textContent = `published ${uri}`;
+        used('feature_publish');
         // Edit mode returns you to the (now-updated) recipe you came from — you
         // edited your recipe, so land back on it. A fresh publish goes to Alchemy
         // (your workspace) as before.

@@ -7,6 +7,7 @@ import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView } from '../tally/app.js';
 import { createRecipeCache } from '../recipes/cache.js';
 import { isPrimaryVersion, siblingsOf } from '../recipes/model.js';
 import { createRecipeReader } from '../recipes/read.js';
@@ -36,6 +37,7 @@ const main = async (): Promise<void> => {
   const content = el('section', 'panel');
   const status = el('p', 'status', 'loading…');
   content.append(status);
+  pageView('page_dish');
   mountShell(app, content);
   void mountBuildStamp(app);
   void registerServiceWorker();

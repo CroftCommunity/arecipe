@@ -8,6 +8,7 @@ import { referenceIconLink } from '../icons.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { pageView, shown } from '../tally/app.js';
 import { createDraftStore, type DraftStatus } from '../recipes/drafts-local.js';
 import { listPdsDrafts } from '../recipes/drafts-sync.js';
 import { retryOnce } from '../retry.js';
@@ -117,7 +118,9 @@ const main = async (): Promise<void> => {
     }
   };
   reflectFilter();
-  void renderDrafts().catch((err: unknown) => {
+  void renderDrafts()
+    .then(() => shown('time_mine_load'))
+    .catch((err: unknown) => {
     log.warn('drafts', 'list failed', { error: String(err) });
   });
 
@@ -174,6 +177,7 @@ const main = async (): Promise<void> => {
     content.append(empty);
   }
 
+  pageView('page_mine');
   mountShell(app, content);
   void mountBuildStamp(app);
   log.debug('shell', 'mounted', { page: 'mine', signedIn: agent !== null });
