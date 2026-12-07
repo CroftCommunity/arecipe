@@ -3930,3 +3930,59 @@ details.calendar-publish > summary {
   background: var(--card);
   color: var(--ink);
 }
+
+/* --- Usage data page (usage.html) ---------------------------------------- */
+/* The panel's layout is the library's (croft-pwa/tally/panel.css, joined to this file by
+   the build). It reads two custom properties arecipe names differently; --line already
+   follows the theme. */
+.tally-panel {
+  --border: var(--line);
+  --font-mono: var(--mono);
+}
+
+/* The tally panel's own layout (croft-pwa/tally/panel.css). A file, not injected styles: a
+   Croft app's policy is style-src 'self'. No colours of its own: it reads the host's custom
+   properties where the host has them and falls back to plain values, so it is legible
+   unstyled and takes a skin where there is one. The host may add its own classes to the
+   sections and buttons (renderPanel's `classes`). */
+.tally-section {
+  margin: 0 0 1.5rem;
+}
+.tally-heading {
+  margin-top: 0;
+}
+/* The tap floor (44px) holds whatever the host's own button rules say. */
+.tally-panel .tally-button {
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+}
+.tally-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tally-list li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border, currentColor);
+  overflow-wrap: anywhere;
+}
+.tally-list li:last-child {
+  border-bottom: none;
+}
+.tally-mono {
+  font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace);
+  overflow-wrap: anywhere;
+}
+.tally-report {
+  margin: 0 0 1rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tally-note {
+  font-size: 0.875em;
+}
+.tally-state {
+  font-weight: 600;
+}
