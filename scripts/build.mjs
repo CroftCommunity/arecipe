@@ -332,6 +332,17 @@ writeFileSync('dist/friends.html', injectCsp(readFileSync('friends.html', 'utf8'
 // agents.md (canonical guide) ship verbatim; agents.html is GENERATED from
 // agents.md here — same chrome treatment as calendar-setup.html (hashed CSS +
 // SRI + CSP), so the mirror can never drift from the canonical Markdown.
+// What the app counts, published (croft-pwa docs/TALLY-CONTRACT.md § 3): the registry
+// module itself, bundled and written out, so the public file cannot drift from the code.
+// It is in the release manifest like every dist file; it is NOT precached — it is for the
+// public and for the usage receiver's pinned copy, and no page reads it.
+{
+  const dir = mkdtempSync(join(tmpdir(), 'arecipe-tally-'));
+  buildSync({ entryPoints: ['src/tally/registry.ts'], bundle: true, format: 'esm', outdir: dir });
+  const { REGISTRY } = await import(pathToFileURL(join(dir, 'registry.js')).href);
+  writeFileSync('dist/tally-registry.json', `${JSON.stringify(REGISTRY, null, 2)}\n`);
+  rmSync(dir, { recursive: true, force: true });
+}
 copyFileSync('llms.txt', 'dist/llms.txt');
 copyFileSync('agents.md', 'dist/agents.md');
 writeFileSync(
