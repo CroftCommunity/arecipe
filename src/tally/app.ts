@@ -125,10 +125,11 @@ export const createUsage = (deps: UsageDeps): Usage => {
     sharing: sharing.on,
     // The path only, never the query: a recipe's address names its author.
     page: () => win.location.pathname,
-    // The library's own lines can name a counter, so they are debug here; its warnings stay loud.
+    // The library's own lines, level for level. Only its debug lines name a counter; a
+    // warning about a refused report carries that report's counts, and should be seen.
     log: {
       debug: (line, value) => log.debug('tally', line, detail(value)),
-      info: (line, value) => log.debug('tally', line, detail(value)),
+      info: (line, value) => log.info('tally', line, detail(value)),
       warn: (line, value) => log.warn('tally', line, detail(value)),
     },
     ...(deps.now ? { now: deps.now } : {}),
