@@ -9,8 +9,15 @@ test.use({ timezoneId: 'Europe/Lisbon' });
 const today = (): string => new Date().toISOString().slice(0, 10);
 const part = (page: Page, name: string) => page.locator(`[data-tally="${name}"]`);
 
+/** True once this build's first report (which a local build writes to the console) is confirmed. */
+const firstReportConfirmed = (page: Page): Promise<boolean> =>
+  page.evaluate(() => (localStorage.getItem('tally:arecipe:local:sends') ?? '').includes('page_recipe'));
+
 test('open a recipe, then Settings → Usage data: the recipe counter is there, described, and in the next report', async ({ page }) => {
   await page.goto('/recipe.html');
+  // A page sends what is due as it loads. Wait for that, so what follows does not depend
+  // on whether the send finished before the next page was opened.
+  await expect.poll(() => firstReportConfirmed(page)).toBe(true);
   await page.goto('/settings.html');
   const link = page.getByTestId('settings-usage-data');
   await expect(link).toHaveText('Usage data');

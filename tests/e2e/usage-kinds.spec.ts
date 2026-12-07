@@ -124,7 +124,11 @@ test.describe('features', () => {
     await page.goto('/editor.html');
     await page.getByTestId('editor-name').fill('Test loaf');
     await page.getByTestId('save-draft').click();
-    await expect.poll(() => of(page, 'feature_draft_save')).toBe(1);
+    // Signed out, a saved draft sends the cook on to Alchemy: read the count once there,
+    // not while the page is changing under the read.
+    await expect(page).toHaveURL(/mine\.html/);
+    await expect(page.getByTestId('new-recipe')).toBeVisible();
+    expect(await of(page, 'feature_draft_save')).toBe(1);
     expect(await of(page, 'feature_publish')).toBe(0);
   });
 
