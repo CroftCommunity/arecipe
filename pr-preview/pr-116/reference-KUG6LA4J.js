@@ -1,0 +1,1 @@
+import{b as i}from"./chunk-4ZYY5GXP.js";import{b as o,g as m,k as t,l as n}from"./chunk-GOIYFTGM.js";import{b as r}from"./chunk-TXRLAS72.js";import"./chunk-OOJM4CTU.js";var p=()=>{let e=document.getElementById("app");e!==null&&(t("page_reference"),m(e,i()),o(e),r.debug("shell","mounted",{page:"reference"}),n())};p();
