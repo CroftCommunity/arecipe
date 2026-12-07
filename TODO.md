@@ -211,3 +211,24 @@ loose ideas a later session can pick up.
   seam; reference `croft-pwa/src/signin/`. The dedicated page is a legitimate container
   (the sheet is the exception to "pages, not modals", not a mandate); the copy, registry
   and both-direction Create rule are not optional. Check 45 NOTEs the missing registry.
+
+## Usage counts (tally) — what is left open after the build
+
+From `plans/2026-12-04-plan-usage-counts.md` (phases 2–6 built 2026-12-07; nothing is sent).
+
+- [ ] **Sending is off.** Turning it on is the plan's phase 7 and is gated on the owner:
+      the Android check of croft-pwa, the receiver's copy of the registry converged first
+      (croft-stack `tally/deploy/registries/arecipe.json`), the receiver address given to
+      the main deploy job only, and the "no backend" wording rewritten in the same change.
+- [ ] **Counters with no browser test of their own.** Recorded by a line of code that the
+      scan test (`tests/unit/tally/recorded.spec.ts`) sees, but not exercised end to end,
+      because the hermetic suite cannot sign in or build a plan with real recipes:
+      `feature_publish`, `feature_plan_add`, `time_cookbook_load`, `time_meals_load`, and
+      the moves browse → cookbook, cookbook → recipe and Menu → recipe. A `@live` spec
+      could cover them.
+- [ ] **The data wipe keeping "sharing off" has no end-to-end test.** The danger zone
+      mounts only with a real session; the behaviour is unit-tested with the library's own
+      sharing object (`tests/unit/account/wipe.spec.ts`).
+- [ ] **The gate cannot run the published-site branch** (plain storage keys, a receiver):
+      the suite runs on loopback. It is covered by unit tests of `src/tally/app.ts` and, in
+      phase 7, by one supervised visit.
