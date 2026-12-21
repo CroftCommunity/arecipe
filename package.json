@@ -8,7 +8,7 @@
     "build": "node scripts/build.mjs",
     "changelog:bake": "node scripts/changelog-bake.mjs",
     "snapshot": "node scripts/snapshot.mjs",
-    "build:e2e": "ARECIPE_SIGNING_SEED=$(cat tests/fixtures/release/signing-seed.b64) node scripts/build.mjs",
+    "build:e2e": "ARECIPE_SIGNING_FIXTURE=1 ARECIPE_SIGNING_SEED=$(cat tests/fixtures/release/signing-seed.b64) node scripts/build.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.tests.json",
     "serve": "esbuild --servedir=dist --serve=127.0.0.1:4173",
     "test:unit": "vitest run tests/unit",

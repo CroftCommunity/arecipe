@@ -76,5 +76,6 @@ jobs:
       - run: npm run build
         env:
           ARECIPE_SIGNING_SEED: ${{ secrets.ARECIPE_SIGNING_SEED }}
+          ARECIPE_REQUIRE_SIGNED: '1'
       # Publish dist/ to the gh-pages root, preserving pr-preview/.
       - run: bash scripts/pages-deploy.sh root dist "deploy ${{ github.sha }} to Pages"

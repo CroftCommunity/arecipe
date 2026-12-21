@@ -33,9 +33,25 @@ the key as interim for exactly this reason — keep it honest.
 
 3. **Commit the public key**: paste the hex line into
    `src/release/keys.ts` (`RELEASE_PUBKEY_HEX = '<hex>'`). This is the pin
-   clients verify against. Until it's committed, clients report
-   "signing not yet enabled" (no banner); once committed, the build FAILS if
-   the secret and the pin ever diverge — they can't silently drift.
+   clients verify against. Once committed, a signed build FAILS if the
+   secret and the pin ever diverge — they can't silently drift. Until the
+   site is signed, the production origin shows the "unsigned build" banner.
+
+**Installed 2026-12-21.** The seed was generated and piped straight into the
+secret, never displayed or written to disk; it exists only in GitHub. Losing
+it means a rotation (below), nothing worse.
+
+## Which builds are signed
+
+| Build | Seed | Result |
+|---|---|---|
+| `main` deploy (`ci.yml`) and the daily snapshot refresh | the secret, with `ARECIPE_REQUIRE_SIGNED=1` | signed; the build FAILS if the seed is empty |
+| `npm run build` locally, PR checks, PR previews | none | honestly unsigned (`sig: null`); pins the committed key; no banner off production |
+| `npm run build:e2e` | the committed TEST seed, with `ARECIPE_SIGNING_FIXTURE=1` | signed by the test key and pins the test key, so the browser suites exercise "verified" without the real seed |
+
+`ARECIPE_SIGNING_FIXTURE=1` is the only way a seed may differ from the
+committed key, and it cannot be combined with `ARECIPE_REQUIRE_SIGNED=1`: a
+build that replaces the live site can never be signed by the test seed.
 
 ## First-deploy checklist
 

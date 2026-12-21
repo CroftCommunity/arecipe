@@ -75,11 +75,32 @@ const signingKey =
 // signing, else the committed key (src/release/keys.ts), else null (signing
 // not yet enabled). A seed whose pubkey mismatches a committed key is a
 // misconfiguration — fail the build, never sign with the wrong key.
+//
+// Two switches, both set by the caller and never by default:
+// - ARECIPE_SIGNING_FIXTURE=1 (`build:e2e` only): the seed is the committed
+//   test seed, so it is ALLOWED to differ from the committed key, and the
+//   build pins the test key. The browser suites need a signed build and must
+//   never hold the real seed.
+// - ARECIPE_REQUIRE_SIGNED=1 (the two jobs that replace the live site): a
+//   build that would come out unsigned, or signed by the test seed, FAILS.
+//   Without it a build with no seed is an honest unsigned one (local, PR
+//   checks, previews), key pinned or not.
+const fixtureSeed = process.env.ARECIPE_SIGNING_FIXTURE === '1';
+const requireSigned = process.env.ARECIPE_REQUIRE_SIGNED === '1';
+if (requireSigned && fixtureSeed) {
+  console.error('release signing: a build that must be signed cannot use the test seed');
+  process.exit(1);
+}
+if (requireSigned && signingKey === null) {
+  console.error('release signing: this build must be signed and ARECIPE_SIGNING_SEED is empty');
+  process.exit(1);
+}
 const derivedPubkeyHex =
   signingKey === null
     ? null
     : createPublicKey(signingKey).export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
 if (
+  !fixtureSeed &&
   derivedPubkeyHex !== null &&
   releaseCore.RELEASE_PUBKEY_HEX !== null &&
   derivedPubkeyHex !== releaseCore.RELEASE_PUBKEY_HEX
@@ -124,12 +145,14 @@ const verifyDistManifest = () => {
   if (missing.length > 0 || extra.length > 0) {
     fail(`file coverage/hash mismatch (bad-or-missing: ${missing.join(', ') || '—'}; extra: ${extra.join(', ') || '—'})`);
   }
-  if (releasePubkeyHex === null) {
-    if (manifest.sig !== null) fail('manifest is signed but this build expects no key');
-    console.log('release-manifest self-check OK (unsigned build — no signing key expected)');
+  // A signature is expected exactly when this run holds a seed. `--verify-manifest`
+  // in the gate runs with none, after a plain `npm run build`, so both agree.
+  if (signingKey === null) {
+    if (manifest.sig !== null) fail('manifest is signed but this build holds no seed');
+    console.log('release-manifest self-check OK (unsigned build — no signing seed in this environment)');
     return;
   }
-  if (manifest.sig === null) fail('manifest is unsigned but a signing key was expected');
+  if (manifest.sig === null) fail('manifest is unsigned but a signing seed is present');
   if (manifest.pubkeyFingerprint !== pubkeyFingerprint) fail('pubkeyFingerprint mismatch');
   const pubkey = createPublicKey({
     key: Buffer.concat([SPKI_PREFIX, Buffer.from(releasePubkeyHex, 'hex')]),
