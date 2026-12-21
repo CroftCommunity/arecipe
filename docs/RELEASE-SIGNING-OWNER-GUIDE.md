@@ -92,7 +92,11 @@ that the new version is the one running.
 - Public key committed, secret not installed: the main build fails its
   self-check and the deploy stops. Fix by finishing step 2. Nothing bad reaches
   production.
-- Neither done: everything works, unsigned, no banner.
+- Neither done: everything works, unsigned. **The production site shows the
+  "unsigned build" banner**: the code banners any unsigned build on the
+  production origin, key pinned or not. (This guide said "no banner" until
+  2026-12-21; the site showed the banner from 2026-09-14 until the key was
+  installed that day.)
 
 ## What "verified" means with this key
 

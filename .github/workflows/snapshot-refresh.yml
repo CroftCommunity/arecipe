@@ -66,5 +66,6 @@ jobs:
         if: steps.drift.outputs.deploy == 'true'
         env:
           ARECIPE_SIGNING_SEED: ${{ secrets.ARECIPE_SIGNING_SEED }}
+          ARECIPE_REQUIRE_SIGNED: '1'
       - run: bash scripts/pages-deploy.sh root dist "snapshot refresh ${{ github.sha }}"
         if: steps.drift.outputs.deploy == 'true'
