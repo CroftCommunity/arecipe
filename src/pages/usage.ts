@@ -48,6 +48,8 @@ const main = (): void => {
     registry: REGISTRY,
     destination: destination.label,
     requestNote: destination.requestNote,
+    // False without a receiver: the panel then says a report was "logged", never "sent".
+    delivers: destination.delivers,
     // The page title is the h2; the panel's sections sit under it.
     headingLevel: 3,
     classes: {

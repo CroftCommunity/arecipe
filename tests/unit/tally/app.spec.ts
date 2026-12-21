@@ -90,6 +90,8 @@ describe('a page view', () => {
     expect([...rig.local.data.keys()].sort()).toEqual(['tally:arecipe:counts', 'tally:arecipe:day']);
     expect([...rig.session.data.keys()]).toEqual(['tally:arecipe:previous']);
     expect(u.destination.label).toBe('tally.croft.ing');
+    // Reports here reach the receiver, so the Usage data page may say "sent".
+    expect(u.destination.delivers).toBe(true);
   });
 
   it('on a PR preview is stored under its own name, and its reports go to the console', () => {
@@ -99,6 +101,8 @@ describe('a page view', () => {
     expect([...rig.local.data.keys()].sort()).toEqual(['tally:arecipe:preview:counts', 'tally:arecipe:preview:day']);
     expect([...rig.session.data.keys()]).toEqual(['tally:arecipe:preview:previous']);
     expect(u.destination.label).toBe('the console: no receiver is configured');
+    // Nothing leaves the device, so the Usage data page says "logged", not "sent".
+    expect(u.destination.delivers).toBe(false);
   });
 
   it('on a local build is stored under its own name, and its reports go to the console', async () => {
@@ -107,6 +111,8 @@ describe('a page view', () => {
     u.pageView('page_recipe');
     expect([...rig.local.data.keys()].sort()).toEqual(['tally:arecipe:local:counts', 'tally:arecipe:local:day']);
     expect(u.destination.label).toBe('the console: no receiver is configured');
+    // Nothing leaves the device, so the Usage data page says "logged", not "sent".
+    expect(u.destination.delivers).toBe(false);
     expect(await u.destination.transport({ v: 2, app: 'arecipe', period: '2026-12-07', ticket: 'AAAAAAAAAAAAAAAAAAAAAA', counts: { page_recipe: 1 } })).toEqual({ action: 'mark-sent' });
     expect(rig.written).toHaveLength(1);
   });
