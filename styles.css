@@ -3939,3 +3939,23 @@ details.calendar-publish > summary {
   --border: var(--line);
   --font-mono: var(--mono);
 }
+
+/* On this page the switch that turns sharing off is the main action, and "Send now" is
+   an ordinary one. The library marks them the other way round. */
+.tally-panel [data-tally='sharing-toggle'] {
+  background: var(--enamel);
+  color: var(--card);
+}
+
+.tally-panel [data-tally='sharing-toggle']:hover {
+  background: var(--enamel-deep);
+}
+
+.tally-panel [data-tally='send-now'] {
+  background: var(--card);
+  color: var(--enamel);
+}
+
+.tally-panel [data-tally='send-now']:hover {
+  background: var(--enamel-soft);
+}

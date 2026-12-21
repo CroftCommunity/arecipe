@@ -67,5 +67,8 @@ jobs:
         env:
           ARECIPE_SIGNING_SEED: ${{ secrets.ARECIPE_SIGNING_SEED }}
           ARECIPE_REQUIRE_SIGNED: '1'
+          # Usage counts (docs/SECURITY.md § Usage counts): only a build that replaces the
+          # live site is given the receiver's address. Previews and local builds send nothing.
+          TALLY_ENDPOINT: https://tally.croft.ing/v1/report
       - run: bash scripts/pages-deploy.sh root dist "snapshot refresh ${{ github.sha }}"
         if: steps.drift.outputs.deploy == 'true'

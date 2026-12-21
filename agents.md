@@ -1,7 +1,9 @@
 # arecipe — a guide for AI agents
 
 [arecipe](https://arecipe.app/) is a free family recipe box and sharing app
-built on the [AT Protocol](https://atproto.com/). It has no backend: every
+built on the [AT Protocol](https://atproto.com/). It has no application backend (no
+accounts of its own, no user database; it sends only anonymous usage counts, listed in
+full at [/usage.html](https://arecipe.app/usage.html)): every
 recipe is a public record in its author's own data repository, and arecipe is
 one client among many that can read and write them. This page is for AI
 agents (and their builders) who want to extract, normalize, attribute, or

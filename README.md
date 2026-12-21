@@ -1,7 +1,8 @@
 # arecipe
 
 An SPA/PWA enshittification-resistant recipe-sharing application. Built on the AT
-Protocol, delivered as a static PWA with no backend. Recipes live in the user's own
+Protocol, delivered as a static PWA with no application backend: no accounts of its own, no user
+database, no personal data. The published site sends anonymous usage counts (names and numbers, no identity, no content), which a cook can read in full and turn off. Recipes live in the user's own
 PDS as `exchange.recipe.recipe` records and render on recipe.exchange with no
 coordination.
 
@@ -62,7 +63,7 @@ The executable build plan lives at
 - [docs/PHILOSOPHY.md](docs/PHILOSOPHY.md) — philosophy and goals: incentive alignment
   through design, the three-commitments/six-tests model, and the bounded claims.
 
-- [docs/STACK.md](docs/STACK.md) — the stack: static PWA, atproto client, no backend,
+- [docs/STACK.md](docs/STACK.md) — the stack: static PWA, atproto client, no application backend,
   multi-authority signed delivery, and the open stack decisions.
 
 - [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md) — phased build order (Phase 0 read-only

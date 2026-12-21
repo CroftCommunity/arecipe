@@ -2,14 +2,15 @@
 
 ## Identity (workspace architecture)
 
-**Scope:** Zero-backend recipe PWA on atproto (`app.arecipe.*` lexicons, PDS-resident data) + Wikibooks corpus tooling.
+**Scope:** Recipe PWA with no application backend on atproto (`app.arecipe.*` lexicons, PDS-resident data) + Wikibooks corpus tooling.
 **Not this repo:** the marketing/treatise page (arecipe_treatise); generic atproto auth patterns (workspace prior art — DECISIONS.md).
 **Provides:** the arecipe.app PWA. **Consumes:** `@atproto/oauth-client-browser`, user PDSes.
 Card + altitudes: `CroftC/.claude/ARCHITECTURE.md`. (`ui-lab/` = mock-data-only UI
 explorations, Phase 9c/9d — never live data.)
 
-arecipe is a zero-backend recipe-sharing **SPA/PWA on the AT Protocol** (atproto).
-No server: all data lives in the user's PDS repo or in the browser. Vanilla
+arecipe is a recipe-sharing **SPA/PWA on the AT Protocol** (atproto) with no application
+backend: all data lives in the user's PDS repo or in the browser. The one thing the
+published site sends to a server of ours is anonymous usage counts (§ Usage counts). Vanilla
 TypeScript + esbuild, one static HTML shell per destination, no framework.
 
 ## The gate
@@ -159,7 +160,9 @@ browsers in `~/Library/Caches/ms-playwright` serve a stock `npm run test`.
 
 arecipe counts how it is used with the shared library `croft-pwa/tally` (installed at a
 pinned commit; `package.json`). Counting is on the device, shown in full on the Usage data
-page, and carries no identity: a counter is a name and a number.
+page, and carries no identity: a counter is a name and a number. The published site sends
+the totals to `tally.croft.ing` (sharing on by default, one switch turns it off); previews
+and local builds send nothing (`docs/SECURITY.md` § Usage counts).
 
 - **`src/tally/registry.ts` is the one place a counter is declared.** A name that is not
   there fails `npm run typecheck` and is refused at run time. No name may carry content:

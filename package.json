@@ -2,7 +2,7 @@
   "name": "arecipe",
   "version": "0.0.0",
   "private": true,
-  "description": "Recipe-sharing static SPA/PWA on the AT Protocol. No backend.",
+  "description": "Recipe-sharing static SPA/PWA on the AT Protocol. No application backend.",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",

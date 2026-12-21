@@ -763,6 +763,35 @@ wipe through the real danger zone; the published-site branch of `app.ts`.
 `docs/SECURITY.md` (3); `README.md`, the user guide (4); `TODO.md` (6). CroftC
 `.claude/SHARED-CODE.md` consumer row: its own PR.
 
+### Phase 7, 2026-12-21: sending on (built; not yet observed)
+
+- **The Android run of M4** was done first, on the registered Samsung (Chrome 159) against
+  the published croft-pwa site: a first load posted to `tally.croft.ing` and got 200;
+  "Send now" posted the rest and the panel showed the acknowledgement; with sharing off,
+  two visits and "Send now" made no request. No overflow at 384px. The phone's time zone
+  is Asia/Ho_Chi_Minh, so its visits count under region `asia`.
+- **Owner's word, 2026-12-21:** sharing on by default; the switch that turns it off is the
+  main button on the Usage data page; a link to that page in every page's footer.
+- **Built:** `TALLY_ENDPOINT` read by the build with the library's own check and defined
+  into the page bundle; named in the CSP; set in BOTH jobs that replace the live site
+  (`ci.yml` deploy and `snapshot-refresh.yml`), pinned by
+  `tests/unit/ci/deploy-builds.spec.ts`. The footer link. The button styling, in
+  `styles.css` (the library marks "Send now" as the primary one). The wording list of
+  step 2, re-grepped.
+- **Differs from the plan:**
+  1. The plan named the `ci.yml` deploy job only. The daily snapshot refresh also rebuilds
+     and replaces the live site, so without the address there the site would stop sending
+     each time a seed cook published. Found the same day through the release signing seed,
+     which that job also lacked.
+  2. `src/pages/user-guide-view.ts:257` ("no server in the middle") is left: it is about
+     reading a record from its author's store, and stays true.
+  3. Left as dated research, not rewritten: `docs/sources/arecipe-novelty-*.md`,
+     `arecipe-discoverability-brief.md`, `arecipe-enshittification-gradient.md`,
+     `arecipe-crashability-review.md`, and the two `RUN-*-SUMMARY.md` files.
+- **Still owed before this phase is done:** the receiver's copy converged (croft-stack
+  #60), then this change deployed, then one supervised visit with read-back on the host,
+  and the sharing-off visit. `arecipe_treatise` not yet checked for the old claim.
+
 ## Next pass
 
 Execution, phase 7 only. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`

@@ -390,7 +390,7 @@ const main = async (): Promise<void> => {
   usagePara.append(
     usageLink,
     document.createTextNode(
-      ' — what arecipe counts about how the app is used, shown in full, with the switch that turns sharing off.',
+      ' — what arecipe counts about how the app is used and sends as anonymous totals, shown in full, with the switch that turns sharing off.',
     ),
   );
   usageData.append(usagePara);
@@ -400,10 +400,11 @@ const main = async (): Promise<void> => {
     el(
       'p',
       undefined,
-      'arecipe is a recipe app with no backend: recipes live in their authors’ ' +
-        'own accounts on the AT Protocol, and this site is just a viewer you ' +
-        'could swap out. The same recipes appear on recipe.exchange with zero ' +
-        'coordination.',
+      'arecipe keeps no accounts and no recipes of its own: recipes live in their ' +
+        'authors’ own accounts on the AT Protocol, and this site is just a viewer ' +
+        'you could swap out. The same recipes appear on recipe.exchange with zero ' +
+        'coordination. arecipe sends nothing about you. It does send anonymous ' +
+        'usage counts, shown in full under Usage data.',
     ),
   );
   const guidePara = el('p');

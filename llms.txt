@@ -1,8 +1,9 @@
 # arecipe
 
 > A free family recipe box and sharing app built on the AT Protocol. There is
-> no backend: every recipe is a public record owned by its author, and arecipe
-> is one client among many that reads and writes them.
+> no application backend: every recipe is a public record owned by its author, and
+> arecipe is one client among many that reads and writes them. The site sends only
+> anonymous usage counts (names and numbers), listed in full at /usage.html.
 
 For AI agents: read the agent guide before extracting anything. It explains
 how to read arecipe's data as public AT Protocol records instead of scraping
