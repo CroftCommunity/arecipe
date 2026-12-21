@@ -58,7 +58,13 @@ jobs:
       - name: Compare the capture with the live snapshot
         id: drift
         run: node scripts/snapshot-drift.mjs .snapshot-staging/manifest.json https://arecipe.app
+      # The refresh replaces the live site, so it signs exactly as ci.yml's
+      # deploy does (docs/RELEASE-SIGNING.md). Without the seed here, a refresh
+      # would ship an unsigned manifest before the key is pinned, and fail the
+      # build's self-check ("unsigned but a signing key was expected") after.
       - run: npm run build
         if: steps.drift.outputs.deploy == 'true'
+        env:
+          ARECIPE_SIGNING_SEED: ${{ secrets.ARECIPE_SIGNING_SEED }}
       - run: bash scripts/pages-deploy.sh root dist "snapshot refresh ${{ github.sha }}"
         if: steps.drift.outputs.deploy == 'true'
