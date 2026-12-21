@@ -4,8 +4,10 @@ Status: living document. The authoritative technical detail lives in the v0.3 sp
 (`docs/sources/arecipe-spec.md`, layers 1–10). This document is the at-a-glance
 stack map plus the open stack decisions that are not yet pinned.
 
-The governing constraint: **there is no backend.** Every choice below either runs
-in the browser or is a static artifact. Anything that would require a server to
+The governing constraint: **there is no application backend.** Every choice below either runs
+in the browser or is a static artifact. (One exception, and it holds no user data: the
+published site posts anonymous usage counts to a small receiver the Croft host runs;
+`docs/SECURITY.md` § Usage counts.) Anything that would require a server to
 stand up and babysit is out of scope by design (see `PHILOSOPHY.md` §4, commitment b).
 
 ---
@@ -14,7 +16,7 @@ stand up and babysit is out of scope by design (see `PHILOSOPHY.md` §4, commitm
 
 ```
         ┌─────────────────────────────────────────────┐
-        │  Static SPA / PWA  (no backend)               │
+        │  Static SPA / PWA  (no app backend)           │
         │  service worker · IndexedDB · WebCrypto       │
         └───────────────┬───────────────────────────────┘
                         │  atproto OAuth + DPoP
@@ -143,7 +145,7 @@ stand up and babysit is out of scope by design (see `PHILOSOPHY.md` §4, commitm
   adaptive polling, explicit UI (never silent failure).
 
 - **No push notifications.** Push would require a backend service, contradicting the
-  no-backend story. Deferred with acknowledged cost.
+  no-application-backend story. Deferred with acknowledged cost.
 
 ---
 
@@ -209,12 +211,12 @@ These are real decisions, tracked here so they are not silently defaulted:
   JSON-LD and for LLM/crawler discoverability, `/recipes/{did}/{rkey}` likely needs
   pre-rendering (GPTBot/ClaudeBot/PerplexityBot do not execute JS — see `OUTREACH.md`).
   How to pre-render without introducing a live backend is an open question (build-time
-  prerender vs. edge function) and touches the no-backend claim; resolve deliberately.
+  prerender vs. edge function) and touches the no-application-backend claim; resolve deliberately.
 
 - **A custom AppView / Rust service is explicitly NOT in scope.** A local AppView
   server (Rust or otherwise) was briefly considered and set aside: arecipe is
   backendless and reuses **recipe.exchange as the public AppView**. Revisit only if the
-  no-backend commitment is ever deliberately relaxed (e.g. a hosted indexer past ~500
+  no-application-backend commitment is ever deliberately relaxed (e.g. a hosted indexer past ~500
   members), which would be a philosophy-level change, not a stack tweak.
 
 - **Language note for any auxiliary tooling.** If offline/CLI tooling is ever built

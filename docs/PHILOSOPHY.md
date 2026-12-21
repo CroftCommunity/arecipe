@@ -14,8 +14,9 @@ The `a` is for Amanda.
 arecipe is a recipe-sharing social app delivered as a static single-page PWA on
 the AT Protocol. Recipes are written as `exchange.recipe.recipe` records into the
 user's own PDS, where they are simultaneously visible on recipe.exchange with no
-coordination between the two projects. There is no backend, no user database, and
-no aggregated data asset.
+coordination between the two projects. There is no application backend, no user database, and
+no aggregated data asset. The one thing the published site sends anywhere of ours is
+anonymous usage counts (names and numbers, no identity, no content), which a cook can read in full and turn off (`docs/SECURITY.md` § Usage counts).
 
 The recipe domain was chosen deliberately: non-controversial, high value per
 record, and it already has a working lexicon (`exchange.recipe.*`) with a live
@@ -53,7 +54,8 @@ arecipe removes all four:
   them.
 
 - **No aggregated data asset.** The application holds nothing. No database, no user
-  table, no analytics warehouse.
+  table, no analytics warehouse. (Usage counts are not one: a receiver keeps daily totals
+  of counter names, with nothing about any person, device or recipe, and publishes them.)
 
 - **Network effects operate at the protocol layer.** Users can adopt a competing
   app and take their social graph, content, and moderation preferences with them.
@@ -110,7 +112,7 @@ The six tests each commitment must pass, and the capture lever each closes:
 | 5 | No data collection                             | surveillance monetization             |
 | 6 | Safety parity with a centralized alternative   | (viability constraint, not a lever)   |
 
-Conditions 4 and 5 both fall out of one decision (no backend). Conditions 1 and 2
+Conditions 4 and 5 both fall out of one decision (no application backend). Conditions 1 and 2
 are linked in practice (data at the user store makes client-derived judgment
 natural). Condition 6 is not a lever-closer; it is the viability constraint —
 without it the system is unenshittifiable but unusable, and users route around it

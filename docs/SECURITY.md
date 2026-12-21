@@ -6,7 +6,7 @@ credentials minted and held entirely in the browser. That trust model is novel
 enough that its reasoning deserves to be written down once — for contributors,
 for auditors, and for us. This document is that narrative. It is
 auth/storage-oriented because that is where the hard, non-obvious decisions
-live: how a no-backend browser app safely holds credentials.
+live: how a browser app with no application backend safely holds credentials.
 
 For architecture and UI decisions see [DESIGN.md](DESIGN.md); the canonical
 *decision record* for credential storage is the "OAuth secret storage" entry in
@@ -43,8 +43,8 @@ security response headers — confirmed 2026-07-09: `curl -I https://arecipe.app
 returns `server: GitHub.com` with no `Content-Security-Policy` and no
 `X-Frame-Options`. Every security control we ship is therefore delivered
 *in the document* (a `<meta http-equiv>` CSP, `integrity=` attributes), not via
-response headers. This is a deliberate trust story — the absence of a server is
-the point (no server to breach, no database to leak) — but it constrains the
+response headers. This is a deliberate trust story — the absence of an application server is
+the point (no server holding accounts or recipes to breach, no database to leak) — but it constrains the
 toolbox, and the constraints are called out in "Residual risks" below.
 
 ## Authentication
@@ -209,9 +209,22 @@ session or the person, and no content.
 - **The local event list** (the last fifty counters, with a time and the screen's path) is
   for the Usage data page and is never sent. The path is `location.pathname` only: a
   recipe's address carries its author in the query, and the query is never read.
-- **Nothing is sent from any build today.** The build is given no receiver address, so a
-  report is written to the debug console. This section is updated in the change that
-  turns sending on.
+- **What is sent, and from where.** Only the published site (`https://arecipe.app`, off
+  `/pr-preview/`) sends. Its two deploy jobs build with `TALLY_ENDPOINT`, and a report is
+  one `POST` to `https://tally.croft.ing/v1/report` carrying the app's name, the day
+  (UTC), a one-time ticket so a repeat is not counted twice, and counter names with
+  numbers. Nothing else is in it. Sharing is on by default; the Usage data page
+  (`usage.html`, linked from every page's footer and from Settings) shows the exact next
+  report and has the switch that turns sharing off. With sharing off no request is made.
+  A browser's Global Privacy Control signal turns it off without being asked.
+- **What the receiver keeps.** Daily totals per counter name, published at
+  `https://tally.croft.ing/totals/arecipe.json`. It drops any name arecipe's registry
+  does not declare, and keeps no address and no arrival time (croft-stack
+  `plans/2026-11-29-plan-tally-receiver.md`). The request itself still carries what any
+  web request does (the connection's address, the browser's name); the receiver is built
+  not to store them.
+- **Previews and local builds send nothing.** They are given no receiver address, keep
+  their counts under their own storage names, and write reports to the debug console.
 - **What the gate cannot reach:** the suite runs on loopback, so the published-site branch
   (plain keys, a receiver) is covered by unit tests of `src/tally/app.ts`, not by a
   browser test.

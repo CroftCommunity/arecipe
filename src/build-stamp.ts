@@ -78,6 +78,13 @@ export const mountBuildStamp = async (
   changelogLink.href = './changelog.html';
   changelogLink.textContent = "What's changed";
 
+  // What this app counts about its own use, and the switch that turns sharing off.
+  const usageLink = document.createElement('a');
+  usageLink.className = 'colophon';
+  usageLink.dataset['testid'] = 'usage-link';
+  usageLink.href = './usage.html';
+  usageLink.textContent = 'Usage data';
+
   // Croft attribution — arecipe is a Croft project. (Placeholder target pending
   // the brand-name resolution in the discovery corpus.)
   const croftLink = document.createElement('a');
@@ -87,7 +94,7 @@ export const mountBuildStamp = async (
   croftLink.rel = 'noopener';
   croftLink.textContent = 'A Croft project';
 
-  footer.append(stamp, colophon, agentsLink, changelogLink, croftLink);
+  footer.append(stamp, colophon, agentsLink, changelogLink, usageLink, croftLink);
   parent.append(footer);
   try {
     const locked = await (deps.lockedVersion ?? defaultLockedVersion)();

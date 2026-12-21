@@ -77,6 +77,9 @@ describe('renderUserGuide', () => {
     expect(body).toMatch(/never .*which recipe/);
     expect(body).toContain('Usage data');
     expect(body).toMatch(/turn sharing off/);
+    // It says plainly that the totals are sent, and that this is the default.
+    expect(body).toMatch(/sends those totals, and only those/);
+    expect(body).toMatch(/shared by default/);
     const entry = guide.querySelector('[data-testid="guide-entry-usage"]') as HTMLElement;
     expect([...entry.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['./usage.html', './settings.html']);
   });

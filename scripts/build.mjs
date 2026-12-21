@@ -22,6 +22,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { buildSync } from 'esbuild';
+// The shared library's own check of the receiver address (croft-pwa/tally).
+import { readTallyEndpoint } from 'croft-pwa/tally';
 import { generateGuideIndex } from './build-guide-index.mjs';
 import { htmlShell, mdToHtml } from './md-to-html.mjs';
 import { collectCommits, mergeChangelog, parseChangelog, repoUrlFromGit } from './changelog.mjs';
@@ -42,6 +44,11 @@ const SNAPSHOT_INDEX_GZIP_CEILING = 96 * 1024;
 // FIXTURE seed) — absent locally, where the manifest is emitted honestly
 // unsigned (sig: null). Ed25519 DER framing: PKCS8/SPKI are fixed prefixes
 // around the raw 32 bytes.
+// Where the published site sends usage reports (src/tally/app.ts). Set only by the two
+// jobs that replace the live site; unset everywhere else, where reports go to the console
+// and nothing leaves the device. A bad value throws here and fails the build.
+const tallyReceiver = readTallyEndpoint(process.env.TALLY_ENDPOINT);
+
 const PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
 const SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 
@@ -246,6 +253,7 @@ const result = buildSync({
   define: {
     __SNAPSHOT_BUILD__: JSON.stringify(version),
     __RELEASE_PUBKEY__: JSON.stringify(releasePubkeyHex),
+    __TALLY_ENDPOINT__: JSON.stringify(tallyReceiver.endpoint),
   },
 });
 const bundleOf = {};
@@ -293,7 +301,9 @@ const cspFor = (html) => {
     "style-src 'self'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    "connect-src 'self' https://bsky.social https://public.api.bsky.app https://plc.directory https:",
+    // `https:` already admits any host (a cook's own PDS). The usage receiver is named
+    // as well when this build has one, so the policy says where reports go.
+    `connect-src 'self' https://bsky.social https://public.api.bsky.app https://plc.directory${tallyReceiver.origin ? ` ${tallyReceiver.origin}` : ''} https:`,
     "manifest-src 'self'",
     "worker-src 'self'",
     "base-uri 'none'",

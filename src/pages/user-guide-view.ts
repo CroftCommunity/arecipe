@@ -67,7 +67,7 @@ const blueskyEntry: GuideEntry = {
   build: (entry) => {
     entry.append(
       p(
-        'arecipe has no server of its own. When you sign in, you sign in with an ',
+        'arecipe has no server of its own holding accounts or recipes. When you sign in, you sign in with an ',
         'account from an atmo provider — a Personal Data Server provider in the ',
         'open social Atmosphere; Bluesky is one of many — because the network ',
         '(the AT Protocol) gives every account its own small, public data store. Everything you publish through arecipe — recipes, likes, ',
@@ -675,7 +675,8 @@ const usageEntry: GuideEntry = {
         'opened, which features are used, and roughly how long things take to ',
         'appear. Each tally is a name and a number, added up on this device. It ',
         'never records which recipe you opened, whose cookbook you looked at, what ',
-        'you typed, or who you are.',
+        'you typed, or who you are. arecipe.app sends those totals, and only those, to ',
+        'a small receiver that adds them up with everyone else’s.',
       ),
       p(
         'Nothing has to be taken on trust. ',
@@ -683,9 +684,9 @@ const usageEntry: GuideEntry = {
         ' (also linked from ',
         link('./settings.html', 'Settings'),
         ') shows every counter with a plain description, everything counted on ',
-        'this device, and the exact report that would be sent — and it says where ',
-        'this copy of the app sends reports, or that it sends none. One button ',
-        'there lets you turn sharing off; another clears what is stored.',
+        'this device, and the exact report that will be sent next. The totals are ',
+        'shared by default, with nothing in them about you. One button there lets ',
+        'you turn sharing off; another clears what is stored.',
       ),
     );
   },

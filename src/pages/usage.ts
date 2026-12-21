@@ -34,7 +34,8 @@ const main = (): void => {
       'arecipe counts how the app is used: which screens are opened, which features are ' +
         'used, and roughly how long things take. A count is a name and a number. It never ' +
         'says which recipe, whose cookbook, what you typed, or who you are. Everything ' +
-        'counted is on this page, along with exactly what a report would carry.',
+        'counted is on this page, along with exactly what the next report carries. ' +
+        'Sharing is on unless you turn it off here.',
     ),
   );
 

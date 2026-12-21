@@ -100,3 +100,35 @@ test('every button on the page is at least 44px tall at phone width', async ({ p
   expect(heights.length).toBeGreaterThanOrEqual(3);
   for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
 });
+
+test('every page’s footer links to Usage data', async ({ page }) => {
+  for (const path of ['/index.html', '/recipe.html', '/settings.html']) {
+    await page.goto(path);
+    const link = page.getByTestId('usage-link');
+    await expect(link, path).toHaveText('Usage data');
+    await expect(link, path).toHaveAttribute('href', './usage.html');
+  }
+  await page.getByTestId('usage-link').click();
+  await expect(page).toHaveURL(/usage\.html$/);
+  await expect(page.getByRole('heading', { name: 'Usage data', level: 2 })).toBeVisible();
+});
+
+test('the switch that turns sharing off is the page’s main button, and Send now is an ordinary one', async ({ page }) => {
+  await page.goto('/usage.html');
+  const toggle = part(page, 'sharing-toggle');
+  await expect(toggle).toHaveText('Turn sharing off');
+  const look = (name: string) =>
+    part(page, name).evaluate((b) => {
+      const s = getComputedStyle(b);
+      return { bg: s.backgroundColor, fg: s.color };
+    });
+  const off = await look('sharing-toggle');
+  const send = await look('send-now');
+  const clear = await look('clear');
+  // Filled like a primary button: its background is the others' text colour, and the reverse.
+  expect(off.bg).toBe(clear.fg);
+  expect(off.fg).toBe(clear.bg);
+  expect(send).toEqual(clear);
+  // It is the first button on the page.
+  expect(await page.locator('.tally-panel button').first().getAttribute('data-tally')).toBe('sharing-toggle');
+});

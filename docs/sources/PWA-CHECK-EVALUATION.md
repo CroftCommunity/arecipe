@@ -55,7 +55,7 @@ The 12 warnings (0 failures), and arecipe's disposition of each:
 | No `handle_links` | Intentional. |
 | Viewport missing `viewport-fit=cover` | **Legit, minor** — a real edge-to-edge improvement for notched devices; not a regression. |
 | No iOS `apple-touch-startup-image` | Optional iOS splash; not used. |
-| SW has no `push` handler (`service-worker.push.missing`) | Intentional — arecipe is zero-backend, no push. |
+| SW has no `push` handler (`service-worker.push.missing`) | Intentional — arecipe has no application backend, no push. |
 | SW has no `notificationclick` handler (`service-worker.notificationclick.missing`) | Intentional — no notifications. |
 
 So **10 of 12 warnings are deliberately-omitted optional features**; one

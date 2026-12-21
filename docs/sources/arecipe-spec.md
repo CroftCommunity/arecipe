@@ -78,7 +78,7 @@ Remove any one of these and the pattern stalls. Remove all four and it cannot be
 
 - **No lock-in.** Records live in users' own PDSes. Any conforming consumer can render them.
 
-- **No aggregated data asset.** The application holds nothing. There is no database, no user table, no analytics warehouse.
+- **No aggregated data asset.** The application holds nothing. There is no database, no user table, no analytics warehouse. (Since 2026-12 the published site sends anonymous usage counts, names and numbers only, to a receiver that keeps daily totals; see `docs/SECURITY.md` § Usage counts.)
 
 - **Network effects operate at the protocol layer.** Users can adopt a competing application and take their social graph, content, and moderation preferences with them.
 

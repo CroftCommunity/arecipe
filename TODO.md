@@ -214,12 +214,8 @@ loose ideas a later session can pick up.
 
 ## Usage counts (tally) — what is left open after the build
 
-From `plans/2026-12-04-plan-usage-counts.md` (phases 2–6 built 2026-12-07; nothing is sent).
+From `plans/2026-12-04-plan-usage-counts.md` (phases 2–6 built 2026-12-07; sending turned on 2026-12-21, phase 7).
 
-- [ ] **Sending is off.** Turning it on is the plan's phase 7 and is gated on the owner:
-      the Android check of croft-pwa, the receiver's copy of the registry converged first
-      (croft-stack `tally/deploy/registries/arecipe.json`), the receiver address given to
-      the main deploy job only, and the "no backend" wording rewritten in the same change.
 - [ ] **Counters with no browser test of their own.** Recorded by a line of code that the
       scan test (`tests/unit/tally/recorded.spec.ts`) sees, but not exercised end to end,
       because the hermetic suite cannot sign in or build a plan with real recipes:

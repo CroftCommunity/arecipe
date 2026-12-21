@@ -32,6 +32,19 @@ describe('formatBuildStamp', () => {
     ).toBe('vx · 2.6 KB (1.3 KB gz)');
   });
 
+  it('the footer links to the Usage data page, between the changelog and the Croft line', async () => {
+    const host = document.createElement('div');
+    await mountBuildStamp(host, {
+      lockedVersion: () => Promise.resolve('2026.07.10-lock1'),
+      fetchFn: () => Promise.reject(new Error('offline')),
+    });
+    const links = [...host.querySelectorAll('footer a')].map((a) => (a as HTMLElement).dataset['testid']);
+    expect(links).toEqual(['colophon', 'agents-link', 'changelog-link', 'usage-link', 'croft-link']);
+    const usage = host.querySelector('[data-testid="usage-link"]') as HTMLAnchorElement;
+    expect(usage.textContent).toBe('Usage data');
+    expect(usage.getAttribute('href')).toBe('./usage.html');
+  });
+
   it('under a version pin the stamp shows the locked version, not network build-info (D4)', async () => {
     const host = document.createElement('div');
     await mountBuildStamp(host, {
