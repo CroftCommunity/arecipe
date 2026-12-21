@@ -788,21 +788,18 @@ wipe through the real danger zone; the published-site branch of `app.ts`.
   3. Left as dated research, not rewritten: `docs/sources/arecipe-novelty-*.md`,
      `arecipe-discoverability-brief.md`, `arecipe-enshittification-gradient.md`,
      `arecipe-crashability-review.md`, and the two `RUN-*-SUMMARY.md` files.
-- **Still owed before this phase is done:** the receiver's copy converged (croft-stack
-  #60), then this change deployed, then one supervised visit with read-back on the host,
-  and the sharing-off visit. `arecipe_treatise` not yet checked for the old claim.
+- **Observed, 2026-12-21.** The receiver's copy was converged first (croft-stack `b06bc25`,
+  16:55Z to 16:59Z; tally alone restarted). This change merged as #118 and deployed in run
+  50852366004 (build `a9d76ec`, signed). A supervised visit at 17:05Z from a clean browser
+  profile at 390px: the first load of Browse posted `page_browse`, `active_day__americas`
+  and `time_load__le_500` and got 200; "Send now" posted the rest and got 200; the panel
+  showed the time of the last report; storage keys were the plain `tally:arecipe:*`.
+  `tally show` on the host lists those eleven names for arecipe, `added 2`, nothing dropped.
+  With sharing turned off, two more visits made no request. No overflow.
+- **Not observed:** a preview making no request after the change (the pr-118 preview was
+  already removed when the check ran; the unit tests of `placementFor` and the earlier
+  pr-116 observation stand in). `arecipe_treatise` was not checked for the old claim.
 
 ## Next pass
 
-Execution, phase 7 only. Paste: `/phase-plan execute /Users/cpettet/git/chasemp/CroftC/worktrees/usage-measurement/arecipe/plans/2026-12-04-plan-usage-counts.md`
-
-- Done: phases 0–6. Phase 1 is live on croft-pwa; phases 2–6 are arecipe PR #116.
-- Phase 7 is gated on three things, all the owner's: the Android check of croft-pwa
-  (parent plan M4; the phone must be connected), the converge of the receiver's copy of
-  arecipe's registry (ask, with the dry run; it restarts every tenant today), and the
-  wording (Q2), which is drafted in that PR.
-- File to load: `~/.claude/coding-agents/skills/phase-plan/execute.md`.
-- Standing commit OK: merge at will within this feature (owner, 2026-11-30); converges
-  asked each time; a claim file before landing on a main.
-- A preview exists for #116 at `https://arecipe.app/pr-preview/pr-116/`; remove it when
-  the PR merges or closes (arecipe `CLAUDE.md` § Previews).
+None. Phases 0–7 are done and observed. What is left open is in `TODO.md` § Usage counts.

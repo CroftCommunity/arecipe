@@ -216,6 +216,8 @@ loose ideas a later session can pick up.
 
 From `plans/2026-12-04-plan-usage-counts.md` (phases 2–6 built 2026-12-07; sending turned on 2026-12-21, phase 7).
 
+- [ ] **`arecipe_treatise` (the marketing page, a separate repo) may still say "no backend".**
+      Not checked when the wording here was rewritten on 2026-12-21.
 - [ ] **Counters with no browser test of their own.** Recorded by a line of code that the
       scan test (`tests/unit/tally/recorded.spec.ts`) sees, but not exercised end to end,
       because the hermetic suite cannot sign in or build a plan with real recipes:
