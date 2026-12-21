@@ -25,9 +25,10 @@ test('open a recipe, then Settings → Usage data: the recipe counter is there, 
   await expect(page).toHaveURL(/usage\.html$/);
   await expect(page.getByRole('heading', { name: 'Usage data', level: 2 })).toBeVisible();
 
-  // Counted once, today. On a local build a report is "sent" to the console as the page
-  // loads, so the recipe view shows as sent; on the published site that is the receiver.
-  await expect(part(page, `count:${today()}:page_recipe`)).toHaveText(/^page_recipe\s+sent 1$/);
+  // Counted once, today. A local build has no receiver: its report is written to the
+  // console as the page loads, so the panel says the recipe view was "logged". Only the
+  // published site, which delivers to the receiver, says "sent".
+  await expect(part(page, `count:${today()}:page_recipe`)).toHaveText(/^page_recipe\s+logged 1$/);
   // Described in plain language, with what is NOT kept.
   await expect(part(page, 'registry:page_recipe')).toContainText('That a recipe was opened (not which recipe)');
   // The exact next report: what has been counted since that send, and nothing else.
@@ -50,6 +51,8 @@ test('the page says where this build’s reports go: nowhere, on a local build',
   await page.goto('/usage.html');
   await expect(part(page, 'send-now')).toContainText('the console: no receiver is configured');
   await expect(page.locator('.tally-panel')).toContainText('Here no request is made at all.');
+  // With no receiver nothing is delivered, so the panel never claims a report was sent.
+  await expect(page.locator('.tally-panel')).toContainText('what was logged');
 });
 
 test('every declared counter is listed with its description', async ({ page }) => {
@@ -61,7 +64,7 @@ test('every declared counter is listed with its description', async ({ page }) =
 
 test('turning sharing off is stored, shown, survives a reload, and marks what was counted as not to be sent', async ({ page }) => {
   await page.goto('/usage.html');
-  await expect(part(page, 'sharing-state')).toContainText('Sharing is on by default');
+  await expect(part(page, 'sharing-state')).toContainText('Sharing is on. This is the default; you can turn it off.');
   await part(page, 'sharing-toggle').click();
   await expect(part(page, 'sharing-state')).toContainText('Sharing is off');
   expect(await page.evaluate(() => localStorage.getItem('tally:arecipe:local:sharing'))).toBe('off');
