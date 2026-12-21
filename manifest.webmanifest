@@ -1,7 +1,7 @@
 {
   "name": "arecipe",
   "short_name": "arecipe",
-  "description": "Recipes your people actually cook — living in their own accounts on the AT Protocol. No backend.",
+  "description": "Recipes your people actually cook — living in their own accounts on the AT Protocol. No accounts of its own.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

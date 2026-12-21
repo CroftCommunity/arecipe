@@ -5,17 +5,17 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bsky.social https://public.api.bsky.app https://plc.directory https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://bsky.social https://public.api.bsky.app https://plc.directory https://tally.croft.ing https:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>arecipe — a guide for AI agents</title>
     <link rel="stylesheet" href="./assets/fonts/fonts.css" integrity="sha384-O/RnLw0FpiMUt7G6MKD5XXxzarPRbMqv+pZOAEM0BK2lpHrEemOGHgTXpKYCZNJj" crossorigin="anonymous" />
-    <link rel="stylesheet" href="./styles-dbc00a0e.css" integrity="sha384-6i+8O7pECOWObD37cUz4ll4OKQansFHcHAsaAwVPXI0JMwCU9FFGidlcdsmzh2lc" crossorigin="anonymous" />
+    <link rel="stylesheet" href="./styles-bfee0606.css" integrity="sha384-VL8bWAq5m2QYq1ezqZ4LwilHXLMyUHrNXegX2MSBWZyr/DsUuh5bNYGF3kfOojW4" crossorigin="anonymous" />
   </head>
   <body>
     <main class="agents-page">
       <p><a class="friend-link" href="./index.html">‹ arecipe</a></p>
 <h1 id="arecipe-a-guide-for-ai-agents">arecipe — a guide for AI agents</h1>
-<p><a href="https://arecipe.app/">arecipe</a> is a free family recipe box and sharing app built on the <a href="https://atproto.com/">AT Protocol</a>. It has no backend: every recipe is a public record in its author's own data repository, and arecipe is one client among many that can read and write them. This page is for AI agents (and their builders) who want to extract, normalize, attribute, or share recipes properly — from anywhere, and from arecipe in particular.</p>
+<p><a href="https://arecipe.app/">arecipe</a> is a free family recipe box and sharing app built on the <a href="https://atproto.com/">AT Protocol</a>. It has no application backend (no accounts of its own, no user database; it sends only anonymous usage counts, listed in full at <a href="https://arecipe.app/usage.html">/usage.html</a>): every recipe is a public record in its author's own data repository, and arecipe is one client among many that can read and write them. This page is for AI agents (and their builders) who want to extract, normalize, attribute, or share recipes properly — from anywhere, and from arecipe in particular.</p>
 <p>This document is canonical at <a href="https://arecipe.app/agents.md">arecipe.app/agents.md</a>; the page you may be reading at <a href="https://arecipe.app/agents.html">agents.html</a> is generated from it at build time, and <a href="https://arecipe.app/llms.txt">llms.txt</a> is the discovery index. One rule governs everything here: arecipe makes no legal claims and only cites sources. Part A reports what the primary United States sources say, quoted and linked. Parts B and C are arecipe's own technical voice — extraction practices this project actually follows, and the right way to read its data. Part D is the plain notice.</p>
 <h2 id="part-a-what-the-sources-say">Part A — What the sources say</h2>
 <p>arecipe takes no position of its own on copyright questions and gives no advice about them. This part only reports — with quotations kept short and every source named and linked — what the primary United States sources say about recipes and copyright: the copyright statute in <a href="https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section102&amp;num=0&amp;edition=prelim">Title 17 of the U.S. Code</a>, the U.S. Copyright Office, and U.S. federal courts. All of the sources in this part are U.S. sources. Read them in full before relying on anything here.</p>

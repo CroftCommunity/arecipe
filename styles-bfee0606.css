@@ -3940,6 +3940,26 @@ details.calendar-publish > summary {
   --font-mono: var(--mono);
 }
 
+/* On this page the switch that turns sharing off is the main action, and "Send now" is
+   an ordinary one. The library marks them the other way round. */
+.tally-panel [data-tally='sharing-toggle'] {
+  background: var(--enamel);
+  color: var(--card);
+}
+
+.tally-panel [data-tally='sharing-toggle']:hover {
+  background: var(--enamel-deep);
+}
+
+.tally-panel [data-tally='send-now'] {
+  background: var(--card);
+  color: var(--enamel);
+}
+
+.tally-panel [data-tally='send-now']:hover {
+  background: var(--enamel-soft);
+}
+
 /* The tally panel's own layout (croft-pwa/tally/panel.css). A file, not injected styles: a
    Croft app's policy is style-src 'self'. No colours of its own: it reads the host's custom
    properties where the host has them and falls back to plain values, so it is legible
