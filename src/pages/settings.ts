@@ -403,8 +403,8 @@ const main = async (): Promise<void> => {
       'arecipe keeps no accounts and no recipes of its own: recipes live in their ' +
         'authors’ own accounts on the AT Protocol, and this site is just a viewer ' +
         'you could swap out. The same recipes appear on recipe.exchange with zero ' +
-        'coordination. arecipe sends nothing about you. It does send anonymous ' +
-        'usage counts, shown in full under Usage data.',
+        'coordination. The usage receiver gets anonymous counts and nothing that ' +
+        'names you; all of it is shown under Usage data.',
     ),
   );
   const guidePara = el('p');

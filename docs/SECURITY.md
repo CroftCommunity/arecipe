@@ -201,7 +201,7 @@ counts). The data is counter names and numbers. It holds no identifier for the d
 session or the person, and no content.
 
 - **Stored in `localStorage`:** the counts and what has been sent (`…:counts`, `…:sends`),
-  the day the daily region counter last ran (`…:day`), and the sharing choice
+  the day the once-a-day counters last ran (`…:day`), and the sharing choice
   (`…:sharing`). In `sessionStorage`: the id of the previous screen in this tab
   (`…:previous`), used to count a declared move and never sent. The prefix is
   `tally:arecipe` on the published site, `tally:arecipe:preview` on a PR preview and
@@ -213,16 +213,31 @@ session or the person, and no content.
   `/pr-preview/`) sends. Its two deploy jobs build with `TALLY_ENDPOINT`, and a report is
   one `POST` to `https://tally.croft.ing/v1/report` carrying the app's name, the day
   (UTC), a one-time ticket so a repeat is not counted twice, and counter names with
-  numbers. Nothing else is in it. Sharing is on by default; the Usage data page
+  numbers. Nothing else is in it. On the first use of a UTC day the names include five
+  single words about the device, each worked out on the device and each from a closed
+  list: one of seventeen parts of the world (from the time zone setting, never from the
+  connection's address), the kind of browser, its engine, the kind of system, and whether
+  it is a phone, a tablet or a desktop (from `navigator.userAgent` and
+  `navigator.maxTouchPoints`). No version is read. Neither the time zone nor the browser's
+  description is stored, logged or put in the report: only the word is. When only a few
+  devices use the app in a day, that day's five words can describe one device; they are
+  still counts, with nothing that names a person (croft-pwa `docs/TALLY-CONTRACT.md` § 2,
+  "Known limits"). Sharing is on by default; the Usage data page
   (`usage.html`, linked from every page's footer and from Settings) shows the exact next
   report and has the switch that turns sharing off. With sharing off no request is made.
   A browser's Global Privacy Control signal turns it off without being asked.
 - **What the receiver keeps.** Daily totals per counter name, published at
   `https://tally.croft.ing/totals/arecipe.json`. It drops any name arecipe's registry
   does not declare, and keeps no address and no arrival time (croft-stack
-  `plans/2026-11-29-plan-tally-receiver.md`). The request itself still carries what any
-  web request does (the connection's address, the browser's name); the receiver is built
-  not to store them.
+  `plans/2026-11-29-plan-tally-receiver.md`). Two different things say what the browser
+  is, and they are treated differently. The request itself still carries what any web
+  request does: the connection's address, and the browser's own description of itself as
+  a header (`User-Agent`). The usage receiver never reads or stores that header, and
+  stores no address (it uses the address only to limit how many reports one connection
+  can send). The single words in the report (browser, engine, system, device, place) are
+  counter names like any other, and the receiver does keep their daily totals. Every
+  promise here is about the usage receiver; the host that serves the site (GitHub Pages)
+  is separate and sees what any web host sees.
 - **Previews and local builds send nothing.** They are given no receiver address, keep
   their counts under their own storage names, and write reports to the debug console.
 - **What the gate cannot reach:** the suite runs on loopback, so the published-site branch

@@ -18,6 +18,7 @@ import {
   createTally,
   destinationFor,
   watchPage,
+  type AgentInput,
   type Destination,
   type PageName,
   type PageWindow,
@@ -72,6 +73,12 @@ export interface UsageDeps {
   readonly log: Logger;
   readonly now?: () => number;
   readonly timeZone?: () => string;
+  /**
+   * The browser's own description and its touch points, from which the library works out
+   * the browser, engine, system and device words. Default: the library reads `navigator`.
+   * Neither value is stored, logged or sent.
+   */
+  readonly agent?: () => AgentInput;
   /** Where a report is written when it does not leave the device. */
   readonly write?: (line: string, report: Report) => void;
 }
@@ -134,6 +141,7 @@ export const createUsage = (deps: UsageDeps): Usage => {
     },
     ...(deps.now ? { now: deps.now } : {}),
     ...(deps.timeZone ? { timeZone: deps.timeZone } : {}),
+    ...(deps.agent ? { agent: deps.agent } : {}),
     elapsed: () => win.performance.now(),
     ...named,
   });

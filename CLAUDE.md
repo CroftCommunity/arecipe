@@ -167,6 +167,15 @@ and local builds send nothing (`docs/SECURITY.md` § Usage counts).
 - **`src/tally/registry.ts` is the one place a counter is declared.** A name that is not
   there fails `npm run typecheck` and is refused at run time. No name may carry content:
   not which recipe, not whose cookbook, not what was typed.
+  It declares 47 counters, which are 125 names on the wire (a timing is seven names, one per
+  range; a once-a-day counter is one name per word in its list).
+- **Five counters are counted by the library, once a day, with no line of app code:**
+  `active_place`, `active_browser`, `active_engine`, `active_system`, `active_device`
+  (croft-pwa `docs/TALLY-CONTRACT.md` § 2). Each is one word worked out on the device from
+  the time zone setting or from what the browser calls itself; neither of those is stored
+  or sent. `createUsage` takes `timeZone` and `agent` so a test needs no real browser, and
+  the usage e2e suites set both (`tests/e2e/helpers/usage-agent.ts`). The six-region
+  `active_day` was retired on 2026-12-22; the receiver's copy keeps it 35 days longer.
 - **Record through `src/tally/app.ts`:** `pageView('page_…')` beside a page's `mountShell`
   (after any redirect, so a bounced visit is not counted where it never showed),
   `used('feature_…')`, `usedOnce('feature_…')`, `shown('time_…')`.
@@ -174,7 +183,7 @@ and local builds send nothing (`docs/SECURITY.md` § Usage counts).
   code names a counter that is not declared.
 - **A new counter goes to the receiver first.** The receiver drops names it does not know:
   copy the registry to croft-stack `tally/deploy/registries/arecipe.json` and converge it
-  before this app deploys with the new name. (Until arecipe sends, there is no copy yet.)
+  before this app deploys with the new name.
 - **Where a build counts:** the published site uses the library's plain keys
   (`tally:arecipe:…`); a PR preview uses `tally:arecipe:preview:…` and a local build
   `tally:arecipe:local:…`, and neither ever sends. Previews share the published site's

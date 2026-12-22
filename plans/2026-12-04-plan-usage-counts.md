@@ -800,6 +800,18 @@ wipe through the real danger zone; the published-site branch of `app.ts`.
   already removed when the check ran; the unit tests of `placementFor` and the earlier
   pr-116 observation stand in). `arecipe_treatise` was not checked for the old claim.
 
+### 2026-12-22: five once-a-day counters in place of the six regions (built; not deployed)
+
+A later change, not a phase of this plan. Its plan and decisions are croft-pwa
+`plans/2026-12-21-plan-tally-places-and-agents.md` (row P10); the contract is version 3
+(croft-pwa `docs/TALLY-CONTRACT.md` § 2). The library pin moved to croft-pwa `6649151`.
+The registry stopped declaring `active_day` and declares `active_place`, `active_browser`,
+`active_engine`, `active_system` and `active_device`: 47 counters, 125 names on the wire.
+The Usage data page gained two sentences, Settings → About and the user guide one each.
+Merging deploys the site, so it waits for the receiver to be converged with the new
+registry; the supervised visit is recorded in the croft-pwa plan. Q1's accepted list above
+is the list as it was on 2026-12-07.
+
 ## Next pass
 
 None. Phases 0–7 are done and observed. What is left open is in `TODO.md` § Usage counts.

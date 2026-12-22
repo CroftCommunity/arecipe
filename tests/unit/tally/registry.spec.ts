@@ -30,8 +30,32 @@ describe("arecipe's tally registry", () => {
     ]);
   });
 
-  it('counts the region once a day under the contract’s name', () => {
-    expect(namesOf('region')).toEqual(['active_day']);
+  it('no longer declares the six-region counter', () => {
+    expect(namesOf('region')).toEqual([]);
+    expect(Object.keys(REGISTRY.metrics)).not.toContain('active_day');
+  });
+
+  // The owner-approved sentences (croft-pwa plans/2026-12-21-plan-tally-places-and-agents.md,
+  // "The words a visitor reads"), exact. Each ends in a full stop there. The registry holds
+  // the sentence without it, as every other line here does, because the panel writes the
+  // full stop itself when it lists a counter.
+  const ONCE_A_DAY: readonly (readonly [name: string, type: string, sentence: string])[] = [
+    ['active_place', 'place', 'That the app was used on a given day, and in which of seventeen parts of the world, taken from this device\'s time zone setting (never from its address).'],
+    ['active_browser', 'browser', 'That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version.'],
+    ['active_engine', 'engine', 'That the app was used on a given day, and on which browser engine (Chromium, WebKit, Gecko or another), with no version.'],
+    ['active_system', 'system', 'That the app was used on a given day, and on which kind of system (Android, iOS, Windows, macOS, Linux or another), with no version.'],
+    ['active_device', 'device', 'That the app was used on a given day, and whether on a phone, a tablet or a desktop.'],
+  ];
+
+  it.each(ONCE_A_DAY)('counts %s once a day, as the one %s counter, in the approved words', (name, type, sentence) => {
+    expect(namesOf(type)).toEqual([name]);
+    const meta = (REGISTRY.metrics as Record<string, { disclosure: string; expires: string }>)[name];
+    expect(`${meta?.disclosure}.`).toBe(sentence);
+    expect(meta?.expires).toBe(REGISTRY.metrics.page_browse.expires);
+  });
+
+  it('ends no line with a full stop: the Usage data page adds it', () => {
+    for (const [name, meta] of entries) expect(meta.disclosure, name).not.toMatch(/\.\s*$/);
   });
 
   it('declares seven moves, each between two pages it counts', () => {
@@ -48,15 +72,19 @@ describe("arecipe's tally registry", () => {
     }
   });
 
-  it('declares nothing else, and expands to 96 names on the wire', () => {
-    expect(entries).toHaveLength(17 + 10 + 8 + 1 + 7);
-    // 17 pages + 10 features + 7 moves + 8 timings x 7 buckets + 6 regions
-    expect(expandRegistry(REGISTRY).size).toBe(96);
+  it('declares nothing else, and expands to 125 names on the wire', () => {
+    expect(entries).toHaveLength(17 + 10 + 8 + 5 + 7);
+    expect(entries).toHaveLength(47);
+    // 17 pages + 10 features + 7 moves + 8 timings x 7 buckets
+    // + 17 places + 5 browsers + 4 engines + 6 systems + 3 devices
+    expect(expandRegistry(REGISTRY).size).toBe(17 + 10 + 7 + 8 * 7 + 17 + 5 + 4 + 6 + 3);
+    expect(expandRegistry(REGISTRY).size).toBe(125);
+    expect([...expandRegistry(REGISTRY).keys()].filter((name) => name.startsWith('active_day'))).toEqual([]);
     expect(expandRegistry(REGISTRY).size).toBeLessThanOrEqual(LIMITS.namesPerReport);
   });
 
   it('names every counter as the contract requires for its kind', () => {
-    const prefix: Record<string, RegExp> = { page: /^page_/, feature: /^feature_/, timing: /^time_/, move: /^nav_/, region: /^active_day$/ };
+    const prefix: Record<string, RegExp> = { page: /^page_/, feature: /^feature_/, timing: /^time_/, move: /^nav_/, place: /^active_place$/, browser: /^active_browser$/, engine: /^active_engine$/, system: /^active_system$/, device: /^active_device$/ };
     for (const [name, meta] of entries) {
       expect(NAME_RE.test(name), name).toBe(true);
       expect(name.length, name).toBeLessThanOrEqual(LIMITS.nameMaxLength);

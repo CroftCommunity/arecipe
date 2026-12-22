@@ -675,7 +675,9 @@ const usageEntry: GuideEntry = {
         'opened, which features are used, and roughly how long things take to ',
         'appear. Each tally is a name and a number, added up on this device. It ',
         'never records which recipe you opened, whose cookbook you looked at, what ',
-        'you typed, or who you are. arecipe.app sends those totals, and only those, to ',
+        'you typed, or who you are. It also counts, once a day, roughly where in the ',
+        'world and on what kind of browser and device the app is used, each as a single ',
+        'word worked out on this device. arecipe.app sends those totals, and only those, to ',
         'a small receiver that adds them up with everyone else’s.',
       ),
       p(

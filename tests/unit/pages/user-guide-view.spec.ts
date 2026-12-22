@@ -80,6 +80,10 @@ describe('renderUserGuide', () => {
     // It says plainly that the totals are sent, and that this is the default.
     expect(body).toMatch(/sends those totals, and only those/);
     expect(body).toMatch(/shared by default/);
+    // The once-a-day counts, in plain words.
+    expect(body).toContain(
+      'It also counts, once a day, roughly where in the world and on what kind of browser and device the app is used, each as a single word worked out on this device.',
+    );
     const entry = guide.querySelector('[data-testid="guide-entry-usage"]') as HTMLElement;
     expect([...entry.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['./usage.html', './settings.html']);
   });
