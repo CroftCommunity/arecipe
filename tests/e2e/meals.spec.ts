@@ -664,6 +664,13 @@ test('palette: Browse loads capped, type-ahead searches the full set, switch tog
   await page.getByTestId('source-cookbook').click();
   await expect(page.getByTestId('source-cookbook')).toHaveClass(/src-btn--active/);
   await expect(page.getByTestId('source-browse')).not.toHaveClass(/src-btn--active/);
+  // Signed out there is no cookbook to plan from: say so, with the way in.
+  await expect(page.getByTestId('palette-signin')).toBeVisible();
+  await expect(page.getByTestId('palette-signin').getByRole('link')).toHaveAttribute('href', /signin\.html$/);
+  // Back on Browse the prompt is gone and the recipes are back.
+  await page.getByTestId('source-browse').click();
+  await expect(page.getByTestId('palette-signin')).toHaveCount(0);
+  await expect(chips.first()).toBeVisible();
 
   // Add-a-cook moved to the Browse tab — the palette carries no handle input.
   await expect(page.getByTestId('palette-handle-input')).toHaveCount(0);
@@ -739,13 +746,21 @@ test('shared view: a link without a user param explains what is missing', async 
   await expect(page.getByTestId('shared-plan')).toContainText('needs a “user”', { timeout: 15_000 });
 });
 
-test('Menu (published), signed out: invites sign-in and nudges to Plan', async ({ page }) => {
+test('Menu (published), signed out: a Sign in button, and a way straight to Plan', async ({ page }) => {
   // Menu is the default meals.html view and its own top-level tab. Signed out
-  // it can't list plans, so it invites sign-in AND offers a way straight to the
-  // Plan builder (so a new/signed-out cook doesn't hit a dead end).
+  // it can't list plans, so it says what the tab is, carries a real Sign in
+  // button (owner report 2026-12-22: it said "sign in" with nothing to press),
+  // and offers the Plan builder so a signed-out cook doesn't hit a dead end.
   await page.goto('/meals.html');
-  await expect(page.getByTestId('published-plans')).toContainText('Sign in', { timeout: 15_000 });
+  const gate = page.getByTestId('menu-signed-out');
+  await expect(gate).toBeVisible({ timeout: 15_000 });
+  await expect(gate.getByTestId('menu-signin')).toHaveAttribute('href', /signin\.html$/);
   await expect(page.getByTestId('start-planning')).toHaveAttribute('href', /plan\.html$/);
+  // Centred in its box, like the Cookbook's signed-out page.
+  const [button, box] = await Promise.all([gate.getByTestId('menu-signin').boundingBox(), gate.boundingBox()]);
+  const boxCentre = box!.x + box!.width / 2;
+  expect(button!.x).toBeLessThan(boxCentre);
+  expect(button!.x + button!.width).toBeGreaterThan(box!.x + box!.width * 0.3);
 });
 
 test('edit route lives on plan.html; signed out it invites sign-in and links back to Menu', async ({
@@ -850,34 +865,26 @@ test('planner start-date defaults to the next Monday for a fresh plan (D7)', asy
   expect(new Date(`${value}T00:00:00Z`).getUTCDay()).toBe(1);
 });
 
-test('calendar sync chip: hidden by default, shown top-right on the Menu page when enabled (D9)', async ({
-  page,
-}) => {
+// The chip mirrors YOUR published plans to a calendar, so it needs a session.
+// Signed out it used to read "Calendar: synced ✓" beside a Resync button that
+// had nothing to sync (owner report 2026-12-22). Its signed-in placement (upper
+// right of the Menu header) has no hermetic cover: this suite has no signed-in
+// seam for the Menu page.
+test('calendar sync chip: never shown signed out, even when enabled on this device (D9)', async ({ page }) => {
   await page.goto('/meals.html');
-  await expect(page.getByTestId('published-plans')).toBeVisible();
+  await expect(page.getByTestId('menu-signed-out')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('calendar-sync-status')).toBeHidden();
 
-  // Enable the device-local feature and reload — the chip + Resync appear in
-  // the Menu page's header, hugging the right edge.
-  await page.addInitScript(() =>
+  await page.addInitScript(() => {
     localStorage.setItem(
       'arecipe.calendar-publish.v1',
       JSON.stringify({ enabled: true, repo: 'me/cal', path: 'meals.ics' }),
-    ),
-  );
+    );
+  });
   await page.reload();
-  const chip = page.getByTestId('calendar-sync-status');
-  await expect(chip).toBeVisible();
-  await expect(chip).toContainText('Calendar');
-  await expect(page.getByTestId('calendar-resync')).toBeVisible();
-  const [chipBox, headerBox] = await Promise.all([
-    chip.boundingBox(),
-    page.locator('.meals-header').boundingBox(),
-  ]);
-  expect(chipBox).not.toBeNull();
-  expect(headerBox).not.toBeNull();
-  // Upper right: the chip's right edge sits at the header's right edge.
-  expect(chipBox!.x + chipBox!.width).toBeGreaterThan(headerBox!.x + headerBox!.width - 8);
+  await expect(page.getByTestId('menu-signed-out')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('calendar-sync-status')).toBeHidden();
+  await expect(page.getByTestId('calendar-resync')).toHaveCount(0);
 });
 
 test('calendar sync chip no longer rides the Plan builder header (moved to Menu)', async ({

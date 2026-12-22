@@ -134,9 +134,14 @@ const keysFor = (prefix: string) => ({
   FACETS_KEY: `${prefix}-facets`,
 });
 
-const defaultState = (view: ViewMode = 'tiles'): BrowseState => ({
+// Browse's photos choice has its own key. The first key was written on every
+// save (a view change, a sort), so a stored "false" there was never a choice —
+// reading it would keep the new default from ever reaching those devices.
+const photosChoiceKey = (prefix: string): string => `${prefix}-photos-choice`;
+
+const defaultState = (view: ViewMode = 'tiles', photosOnly = false): BrowseState => ({
   view,
-  photosOnly: false,
+  photosOnly,
   sort: 'default',
   facets: { cuisine: [], category: [] },
 });
@@ -150,14 +155,28 @@ export type BrowsePrefs = {
 };
 
 export const createBrowsePrefs = (
-  opts: { storage?: StorageLike; prefix?: string; defaultView?: ViewMode } = {},
+  opts: {
+    storage?: StorageLike;
+    prefix?: string;
+    defaultView?: ViewMode;
+    /** Open on photos only (Browse). The choice then lives under its own key in
+     *  `photosStorage`, so the page decides how long an uncheck lasts. */
+    photosDefault?: boolean;
+    /** Where the photos choice is kept when `photosDefault` is set (default: `storage`). */
+    photosStorage?: StorageLike;
+  } = {},
 ): BrowsePrefs => {
   const storage = opts.storage ?? window.localStorage;
-  const { VIEW_KEY, PHOTOS_KEY, SORT_KEY, FACETS_KEY } = keysFor(opts.prefix ?? 'browse');
+  const prefix = opts.prefix ?? 'browse';
+  const { VIEW_KEY, PHOTOS_KEY, SORT_KEY, FACETS_KEY } = keysFor(prefix);
   const fallbackView = opts.defaultView ?? 'tiles';
-  const readItem = (key: string): string | null => {
+  const photosDefault = opts.photosDefault ?? false;
+  const photos = photosDefault
+    ? { key: photosChoiceKey(prefix), storage: opts.photosStorage ?? storage }
+    : { key: PHOTOS_KEY, storage };
+  const readItem = (key: string, from: StorageLike = storage): string | null => {
     try {
-      return storage.getItem(key);
+      return from.getItem(key);
     } catch (err) {
       log.warn('browse', 'prefs load failed', { key, error: String(err) });
       return null;
@@ -165,11 +184,11 @@ export const createBrowsePrefs = (
   };
   return {
     load: () => {
-      const state = defaultState(fallbackView);
+      const state = defaultState(fallbackView, photosDefault);
       const view = readItem(VIEW_KEY);
       if (view === 'tiles' || view === 'details') state.view = view;
-      const photos = readItem(PHOTOS_KEY);
-      if (photos !== null) state.photosOnly = photos === 'true';
+      const storedPhotos = readItem(photos.key, photos.storage);
+      if (storedPhotos !== null) state.photosOnly = storedPhotos === 'true';
       const sort = readItem(SORT_KEY);
       if (sort !== null && (SORT_MODES as readonly string[]).includes(sort)) state.sort = sort as SortMode;
       const facetsRaw = readItem(FACETS_KEY);
@@ -186,8 +205,12 @@ export const createBrowsePrefs = (
     },
     save: (state) => {
       try {
+        photos.storage.setItem(photos.key, String(state.photosOnly));
+      } catch (err) {
+        log.warn('browse', 'photos choice save failed', { error: String(err) });
+      }
+      try {
         storage.setItem(VIEW_KEY, state.view);
-        storage.setItem(PHOTOS_KEY, String(state.photosOnly));
         storage.setItem(SORT_KEY, state.sort);
         if (state.facets.cuisine.length === 0 && state.facets.category.length === 0) {
           storage.removeItem(FACETS_KEY);

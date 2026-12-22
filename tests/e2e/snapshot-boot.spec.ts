@@ -5,6 +5,12 @@
 // second test proves a corrupt snapshot degrades to live loading (logged once,
 // no blank screen, no error dialog).
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { withPhotosOff } from './helpers/browse.js';
+
+// Not about Browse's photos-only default: start with every recipe on screen.
+test.beforeEach(async ({ page }) => {
+  await withPhotosOff(page);
+});
 
 // Real STARTER_AUTHORS DIDs (src/recipes/starter.ts) so the default-feed filter
 // keeps the snapshot entries.

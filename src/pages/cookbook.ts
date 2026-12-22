@@ -9,13 +9,15 @@
 //                   (Created | Liked | Both, Created default) — also the
 //                   hermetic seam.
 //   - signed in   : your cookbook feed.
-//   - signed out  : redirect to Browse — the cookbook is a signed-in surface,
-//                   and "who's in your cookbook" now lives on Account (OQ10).
+//   - signed out  : a short page saying what a cookbook is, with a Sign in
+//                   button (it is a signed-in surface; the members list lives
+//                   on Account, OQ10).
 // Members + feed scope come from the shared module (src/social/cookbook.js); the
 // feed reuses the multi-author loader (src/social/feed.js).
 
 import { bootSession } from '../auth/boot.js';
 import { hasSessionHint } from '../auth/session-hint.js';
+import { renderSignedOut } from '../ui/signed-out.js';
 import { mountBuildStamp } from '../build-stamp.js';
 import { resolveDidDoc } from '../identity/did.js';
 import { log } from '../log.js';
@@ -48,13 +50,18 @@ import type { PlannedEntry } from '../recipes/planned-index.js';
 import { createTastePreference, matchesTaste } from '../recipes/taste-preference.js';
 import { renderToolbar } from '../recipes/toolbar.js';
 import {
-  renderInSeasonStrip,
   renderRecipeDetailsList,
   renderRecipeList,
   type RenderOptions,
 } from '../recipes/view.js';
 import { createSeasonalityPrefs } from '../seasonality/prefs.js';
-import { currentMonth, inSeasonProduce, inSeasonUriSet } from '../seasonality/season.js';
+import {
+  currentMonth,
+  inSeasonOptions,
+  inSeasonUriSet,
+  matchesSeasonPick,
+  type SeasonContext,
+} from '../seasonality/season.js';
 import { renderShareButton, shareOrigin } from '../share/button.js';
 import { buildCookbookShareUrl } from '../share/urls.js';
 import { registerServiceWorker } from '../sw-register.js';
@@ -174,6 +181,11 @@ const renderFeedView = (
   const seasonalityPrefs = createSeasonalityPrefs();
   let state = prefs.load();
 
+  // "In season" picks (produce ids): transient, as on Browse.
+  let seasonPicks: string[] = [];
+  const seasonContext = (): SeasonContext | null =>
+    seasonalityPrefs.enabled() ? { month: currentMonth(), region: seasonalityPrefs.region() } : null;
+
   // Transient text-search query (D7): not persisted. The MiniSearch index is
   // memoized on the active source's array identity (D6) — facet toggles reuse it;
   // a source switch or a feed update() rebuilds.
@@ -283,8 +295,12 @@ const renderFeedView = (
       },
     };
   };
-  const hasFilters = (s: BrowseState): boolean =>
-    s.photosOnly || s.facets.cuisine.length > 0 || s.facets.category.length > 0 || query.trim() !== '';
+  const hasFilters = (s: BrowseState, picks: readonly string[]): boolean =>
+    s.photosOnly ||
+    s.facets.cuisine.length > 0 ||
+    s.facets.category.length > 0 ||
+    picks.length > 0 ||
+    query.trim() !== '';
 
   // The searcher indexes a superset of the active source — `entries` for Mine
   // (a subset, so the superset index covers it), the separately fetched
@@ -310,7 +326,16 @@ const renderFeedView = (
     }
     const eligible = eligibleEntries();
     const effective = effectiveState();
-    const facetFiltered = eligible.filter((e) => matchesFilter(e.value, { state: effective, diet: [] }));
+    // A pick only counts while the eligible pool still offers it.
+    const ctx = seasonContext();
+    const offered = ctx === null ? [] : inSeasonOptions(eligible, ctx).map((o) => o.id);
+    const picks = seasonPicks.filter((id) => offered.includes(id));
+    const filtered = hasFilters(effective, picks);
+    const facetFiltered = eligible.filter(
+      (e) =>
+        matchesFilter(e.value, { state: effective, diet: [] }) &&
+        (ctx === null || matchesSeasonPick(e.value, picks, ctx)),
+    );
     // Text search after the facet filter, before render (D5).
     const matched = queryEntries(searchMemo(indexBase()), query, facetFiltered);
     // Order the shown set (same rule as Browse): an explicit field sort always
@@ -326,19 +351,19 @@ const renderFeedView = (
     // Filtered: the honest "X of N recipes" — "X/N" at phone widths, where the
     // long form pushes the reset + count off the controls row.
     toolbar.setStatus(
-      hasFilters(effective)
+      filtered
         ? `${shown.length} of ${eligible.length} recipes`
         : `${eligible.length} ${eligible.length === 1 ? 'recipe' : 'recipes'}`,
-      hasFilters(effective) ? `${shown.length}/${eligible.length}` : undefined,
+      filtered ? `${shown.length}/${eligible.length}` : undefined,
     );
     // The reset (in the count block) clears the whole filter line — facets,
     // photos, AND the source — so it shows whenever any is off-default.
-    toolbar.setResetVisible(hasFilters(effective) || source !== defaultSource);
-    // Filters ▾ badge = active browse filters (photos + facets); the query is a
-    // separate row-1 control.
-    toolbar.setFilterCount(
-      (effective.photosOnly ? 1 : 0) + effective.facets.cuisine.length + effective.facets.category.length,
-    );
+    toolbar.setResetVisible(filtered || source !== defaultSource);
+    // Each dropdown's badge counts what is active inside it (as on Browse); the
+    // query is a separate row-1 control.
+    toolbar.setFilterCount((effective.photosOnly ? 1 : 0) + effective.facets.category.length);
+    toolbar.setCuisineCount(effective.facets.cuisine.length);
+    toolbar.setSeasonCount(picks.length);
     if (shown.length === 0) {
       // Both paints your own recipes while the liked fetch is in flight; with
       // nothing of yours to show, say "loading" rather than a premature empty.
@@ -373,14 +398,9 @@ const renderFeedView = (
     }
     // Feed/member handles win on conflict (they're the page's primary source).
     const options: RenderOptions = { authorsByDid: authors };
-    // Seasonality (Feature B): boost only — an additive "In season now" strip
-    // and a quiet badge; the feed order is untouched. Skipped when off.
-    let seasonStrip: HTMLElement | null = null;
-    if (seasonalityPrefs.enabled()) {
-      const ctx = { month: currentMonth(), region: seasonalityPrefs.region() };
-      options.inSeasonUris = inSeasonUriSet(shown, ctx);
-      seasonStrip = renderInSeasonStrip(inSeasonProduce(shown, ctx));
-    }
+    // Seasonality (Feature B): a quiet badge on in-season recipes; the feed
+    // order is untouched. The "In season ▾" dropdown is the toolbar's.
+    if (ctx !== null) options.inSeasonUris = inSeasonUriSet(shown, ctx);
     // Window the ordered set to one page; the arrows step through the rest
     // (Phase 6 — a 4,000-entry cookbook must not build 4,000 cards).
     const page = windowPage(shown, { offset: feedOffset, size: FEED_PAGE_SIZE });
@@ -390,12 +410,13 @@ const renderFeedView = (
     pagerHint.textContent = paged ? `Showing ${page.start}–${page.end} of ${page.total}` : '';
     pagerPrev.disabled = !page.hasPrev;
     pagerNext.disabled = !page.hasNext;
-    const rendered = render(page.items, options);
-    if (seasonStrip !== null) feedContainer.replaceChildren(seasonStrip, rendered);
-    else feedContainer.replaceChildren(rendered);
+    feedContainer.replaceChildren(render(page.items, options));
   };
   const showCurrent = (): void => {
-    toolbar.rebuildFacets(availableFacets(eligibleEntries()), state.facets);
+    const eligible = eligibleEntries();
+    toolbar.rebuildFacets(availableFacets(eligible), state.facets);
+    const ctx = seasonContext();
+    toolbar.rebuildSeason(ctx === null ? [] : inSeasonOptions(eligible, ctx), seasonPicks);
     renderCurrent();
   };
 
@@ -429,6 +450,12 @@ const renderFeedView = (
         feedOffset = 0;
         renderCurrent();
       },
+      onSeasonChange: (id, checked) => {
+        seasonPicks = checked ? [...seasonPicks.filter((p) => p !== id), id] : seasonPicks.filter((p) => p !== id);
+        if (checked) used('feature_filter');
+        feedOffset = 0;
+        renderCurrent();
+      },
       onQueryChange: (q) => {
         query = q;
         feedOffset = 0;
@@ -444,6 +471,7 @@ const renderFeedView = (
       onReset: () => {
         state = { ...state, photosOnly: false, facets: { cuisine: [], category: [] } };
         prefs.save(state);
+        seasonPicks = [];
         query = '';
         toolbar.setSearch('');
         toolbar.setPhotos(false);
@@ -602,9 +630,12 @@ const showFeed = async (
   // only — never fetches plan records, never imports auth). Present → the
   // planned-history sorts are offered and the never-planned tail group renders;
   // absent → the page behaves exactly as before.
-  const plannedIndex = await createPlannedIndexCache()
+  const cachedPlanned = await createPlannedIndexCache()
     .read()
     .catch(() => null);
+  // An EMPTY index is no history (the Plan page writes the cache for anyone who
+  // opens it): offer no planned sorts over nothing.
+  const plannedIndex = cachedPlanned != null && cachedPlanned.size > 0 ? cachedPlanned : null;
 
   // 1) Cache-first paint: if we've resolved this cookbook before, render the
   //    persisted authors' recipes — plus, on the shared view, the recipes
@@ -744,14 +775,27 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  // Anonymous (no session hint) → Browse: the cookbook is a signed-in surface
-  // and "who's in your cookbook" lives on Account (OQ10). Gate on the SAME
-  // zero-auth hint index.html uses to route signed-in visitors here, so a
-  // signed-in user whose OAuth session is still restoring is never bounced.
-  // `replace` so the cookbook URL doesn't sit in history and loop the back button.
+  // Anonymous (no session hint): the cookbook is a signed-in surface, so say
+  // what it is and where to sign in (owner ask 2026-12-22). It used to bounce to
+  // Browse, which read as a tab that does not load. Gate on the SAME zero-auth
+  // hint index.html uses to route signed-in visitors here, so a signed-in user
+  // whose OAuth session is still restoring never sees this.
   if (!hasSessionHint()) {
-    log.info('cookbook', 'no session hint → redirecting to Browse');
-    window.location.replace('./index.html');
+    log.info('cookbook', 'no session hint → signed-out page');
+    const gate = renderSignedOut({
+      testid: 'cookbook-signed-out',
+      signInTestid: 'cookbook-signin',
+      lines: [
+        'Your cookbook is the recipes you write and the ones you like, kept in your own account.',
+        'Sign in to start yours. You can browse and plan without one.',
+      ],
+      onward: { label: 'Browse recipes', href: './index.html' },
+    });
+    content.append(gate);
+    pageView('page_cookbook');
+    mountShell(app, content);
+    void mountBuildStamp(app);
+    void registerServiceWorker();
     return;
   }
 

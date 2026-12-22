@@ -48,6 +48,7 @@ import {
 import { findStagedEdit, latestPlan, stagePlanForEdit, workingPlans } from '../recipes/meal-plan-edit.js';
 import { getPdsPlan, listPdsPlans, removePlanFromPds, syncPlanToPds } from '../recipes/meal-plan-sync.js';
 import { buildPlannedIndex, fingerprintOf } from '../recipes/planned-index.js';
+import { renderSignedOut } from '../ui/signed-out.js';
 import { createPlannedIndexCache } from '../recipes/planned-index-local.js';
 import { partitionPlans } from '../recipes/planned-archive.js';
 import {
@@ -788,7 +789,9 @@ const showPublishedPlans = async (app: HTMLElement): Promise<void> => {
   // Calendar-publish status chip (D9): a device-local enabled/sync indicator
   // with a manual Resync, riding the Menu header's right edge — the calendar
   // mirrors the published plans listed here. Hidden unless the feature is
-  // enabled on this device; rendered before auth so it shows signed-out too.
+  // enabled on this device AND there is a session: signed out it has no plans
+  // to publish, so "synced ✓" with a Resync button meant nothing (owner report
+  // 2026-12-22) — and a Resync there would republish an empty plan list.
   const calendarClient = createCalendarClient();
   const listPublished = async (): Promise<LocalPlan[]> => {
     if (agent?.did === undefined) return [];
@@ -799,7 +802,7 @@ const showPublishedPlans = async (app: HTMLElement): Promise<void> => {
   calChip.dataset['testid'] = 'calendar-sync-status';
   const refreshChip = (): void => {
     const cfg = calendarClient.config.load();
-    if (!cfg.enabled) {
+    if (!cfg.enabled || agent?.did === undefined) {
       calChip.hidden = true;
       calChip.replaceChildren();
       return;
@@ -840,11 +843,19 @@ const showPublishedPlans = async (app: HTMLElement): Promise<void> => {
   }
   if (agent === null || agent.did === undefined) {
     body.replaceChildren(
-      el('p', 'status', 'Sign in to see your published meal plans.'),
-      startPlanningLink(),
+      renderSignedOut({
+        testid: 'menu-signed-out',
+        signInTestid: 'menu-signin',
+        lines: [
+          'Your menu is the meal plans you have published, kept in your own account.',
+          'Sign in to see yours. You can build a plan without one.',
+        ],
+        onward: { label: 'Start planning →', href: './plan.html', testid: 'start-planning' },
+      }),
     );
     return;
   }
+  refreshChip(); // a session: the chip may show now
   const did = agent.did;
   const boundAgent = agent;
   try {
@@ -1619,6 +1630,20 @@ export const main = async (
     prevBtn.disabled = !page.hasPrev;
     nextBtn.disabled = !page.hasNext;
     if (page.items.length === 0) {
+      // Signed out there is no cookbook to plan from: say so, with the way in
+      // (owner ask 2026-12-22), and leave the Browse source one tap away.
+      if (source === 'cookbook' && !signedInHint) {
+        const prompt = el('p', 'status');
+        prompt.dataset['testid'] = 'palette-signin';
+        const signIn = el('a', 'friend-link', 'Sign in') as HTMLAnchorElement;
+        signIn.href = './signin.html';
+        prompt.append(
+          signIn,
+          document.createTextNode(' to plan from your own cookbook. Until then, plan from Browse.'),
+        );
+        chips.append(prompt);
+        return;
+      }
       chips.append(el('p', 'status', 'No recipes here yet — switch source or add a cook by handle.'));
       return;
     }

@@ -92,12 +92,14 @@ test.describe('features', () => {
     await routeFixtures(page);
     await findCook(page);
     await page.getByTestId('filters-dd').locator('summary').click();
+    // Photos only is on when Browse opens: that default is not a use.
     const photos = page.getByTestId('photos-only');
-    await photos.check();
-    await expect.poll(() => of(page, 'feature_filter')).toBe(1);
+    await expect(photos).toBeChecked();
     await photos.uncheck();
     await page.waitForTimeout(200);
-    expect(await of(page, 'feature_filter')).toBe(1);
+    expect(await of(page, 'feature_filter')).toBe(0);
+    await photos.check();
+    await expect.poll(() => of(page, 'feature_filter')).toBe(1);
   });
 
   test('the theme switch is counted at each press', async ({ page }) => {

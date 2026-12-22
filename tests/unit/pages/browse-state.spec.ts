@@ -222,4 +222,43 @@ describe('createBrowsePrefs', () => {
     createBrowsePrefs({ storage, defaultView: 'details' }).save(baseState({ view: 'tiles' }));
     expect(createBrowsePrefs({ storage, defaultView: 'details' }).load().view).toBe('tiles');
   });
+
+  // Browse opens on photos only (owner ask 2026-12-22). The choice has its own
+  // store, so the page decides how long an uncheck lasts: for good when signed
+  // in, for the visit when not.
+  describe('photos on by default (Browse)', () => {
+    it('opens with photos only when nothing is stored', () => {
+      const prefs = createBrowsePrefs({ storage: memoryStorage(), photosDefault: true, photosStorage: memoryStorage() });
+      expect(prefs.load().photosOnly).toBe(true);
+    });
+
+    it('an uncheck is remembered in the photos store', () => {
+      const storage = memoryStorage();
+      const photosStorage = memoryStorage();
+      createBrowsePrefs({ storage, photosDefault: true, photosStorage }).save(baseState({ photosOnly: false }));
+      expect(createBrowsePrefs({ storage, photosDefault: true, photosStorage }).load().photosOnly).toBe(false);
+    });
+
+    it('a new photos store starts on again, whatever the rest of the state kept', () => {
+      const storage = memoryStorage();
+      createBrowsePrefs({ storage, photosDefault: true, photosStorage: memoryStorage() }).save(
+        baseState({ photosOnly: false, view: 'details' }),
+      );
+      const next = createBrowsePrefs({ storage, photosDefault: true, photosStorage: memoryStorage() }).load();
+      expect(next.photosOnly).toBe(true);
+      expect(next.view).toBe('details');
+    });
+
+    it('ignores the old key: every save wrote it, so a stored "false" there was never a choice', () => {
+      const storage = memoryStorage();
+      storage.setItem('browse-photos-only', 'false');
+      expect(createBrowsePrefs({ storage, photosDefault: true, photosStorage: storage }).load().photosOnly).toBe(true);
+    });
+
+    it('still opens on photos only when the photos store throws', () => {
+      const prefs = createBrowsePrefs({ storage: memoryStorage(), photosDefault: true, photosStorage: brokenStorage });
+      expect(prefs.load().photosOnly).toBe(true);
+      expect(() => prefs.save(baseState({ photosOnly: false }))).not.toThrow();
+    });
+  });
 });

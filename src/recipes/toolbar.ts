@@ -6,12 +6,16 @@
 //            page-actions slot (Browse mounts "+ Cook" and export there;
 //            Cookbook mounts nothing). Everything on the row stretches to the
 //            search input's height.
-//   Row 2  — the Tiles | Details view toggle + the "Filters ▾" disclosure with
-//            a count badge, and the honest "N of M shown" count OUTSIDE it on
-//            the right, with the reset control in that same count block
-//            (reset-surface v2).
-// The Filters popover holds photos-only, the Meal / Cuisine facet groups, and
-// the diet-preference link (Browse only). Reset does NOT live in the popover:
+//   Row 2  — the Tiles | Details view toggle, then three dropdowns of the same
+//            popover idiom, each with its own count badge — "Filters ▾",
+//            "Cuisine ▾" and "In season ▾" — then Sort, and the honest "N of M
+//            shown" count on the right, with the reset control in that same
+//            count block (reset-surface v2).
+// The Filters popover holds photos-only, the Meal facet group, and the
+// diet-preference link (Browse only). Cuisine is its own dropdown (owner ask
+// 2026-12-22: the list is long, and in Filters it sat below every meal). "In
+// season" lists what is in season in the recipes the page has; a tick filters
+// to the recipes that use it. Both hide when they have nothing to offer. Reset does NOT live in the popover:
 // it sits in the count block (before the count) and appears only when a filter
 // is active, so clearing is one visible tap — not two behind a closed
 // disclosure. No control appears twice.
@@ -21,6 +25,7 @@
 import type { BrowseState, ViewMode } from '../pages/browse-state.js';
 import { resetIconButton, sortIcon } from '../icons.js';
 import { SORT_LABELS, SORT_MODES, type SortMode } from './sort.js';
+import type { SeasonOption } from '../seasonality/season.js';
 import { renderFacetGroup } from './view.js';
 
 /** Facet selection/availability: arrays of values per dimension (distinct from
@@ -38,6 +43,9 @@ export type ToolbarCallbacks = {
   onViewChange: (view: ViewMode) => void;
   onPhotosToggle: (photosOnly: boolean) => void;
   onFacetChange: (dimension: 'cuisine' | 'category', value: string, checked: boolean) => void;
+  /** An "In season" item was ticked or cleared (by produce id). Optional: a page
+   *  that never calls rebuildSeason never shows the dropdown. */
+  onSeasonChange?: (id: string, checked: boolean) => void;
   onReset: () => void;
   /** Feed ordering changed (a Sort menu pick). */
   onSortChange: (mode: SortMode) => void;
@@ -66,10 +74,13 @@ export type ToolbarController = {
   reflectView: (view: ViewMode) => void;
   /** Reflect the photos-only checkbox state (init / reset). */
   setPhotos: (photosOnly: boolean) => void;
-  /** Rebuild the Meal / Cuisine facet groups from the feed's available facets.
-   *  Called when the feed changes — NOT on a facet checkbox change (so an open
-   *  Filters popover survives multi-select). */
+  /** Rebuild the Meal group (in Filters) and the Cuisine dropdown from the feed's
+   *  available facets. Called when the feed changes — NOT on a facet checkbox
+   *  change (so an open popover survives multi-select). */
   rebuildFacets: (available: FacetArrays, selected: FacetArrays) => void;
+  /** Rebuild the "In season" dropdown; no options hides it. Same rule: on a feed
+   *  change, not on a tick. */
+  rebuildSeason: (options: readonly SeasonOption[], selected: readonly string[]) => void;
   /** Set the honest count/status line text (shown OUTSIDE the disclosure).
    *  `compact` is an optional short form ("3/12") shown instead at phone widths,
    *  where the long "X of N recipes" wraps the controls row. */
@@ -78,6 +89,10 @@ export type ToolbarController = {
   setResetVisible: (visible: boolean) => void;
   /** Set the active-filter count on the Filters ▾ badge (hidden at zero). */
   setFilterCount: (count: number) => void;
+  /** Set the picked-cuisine count on the Cuisine ▾ badge (hidden at zero). */
+  setCuisineCount: (count: number) => void;
+  /** Set the picked-item count on the In season ▾ badge (hidden at zero). */
+  setSeasonCount: (count: number) => void;
   /** Reflect the active sort mode onto the Sort menu (init / persistence). */
   setSort: (mode: SortMode) => void;
   /** Reflect a query value into the search box (init / reset). Display-only — it
@@ -145,7 +160,7 @@ export const renderToolbar = (opts: {
   photosToggle.dataset['testid'] = 'photos-only';
   photosToggleLabel.append(photosToggle, document.createTextNode('Photos only'));
 
-  // Meal / Cuisine facet groups container (rebuilt from the feed's facets).
+  // Meal facet group container (rebuilt from the feed's facets).
   const facetsContainer = el('div', 'browse-facets');
 
   filtersPanel.append(photosToggleLabel, facetsContainer);
@@ -158,6 +173,45 @@ export const renderToolbar = (opts: {
   }
 
   filtersDd.append(filtersSummary, filtersPanel);
+
+  // A labelled dropdown with a count badge, hidden until it has options.
+  const badgedDropdown = (opts: { label: string; testid: string; countTestid: string }) => {
+    const dd = el('details', 'facet-dd') as HTMLDetailsElement;
+    dd.dataset['testid'] = opts.testid;
+    dd.hidden = true;
+    const summary = el('summary', 'facet-dd-summary');
+    const badge = el('span', 'facet-count');
+    badge.dataset['testid'] = opts.countTestid;
+    badge.hidden = true;
+    summary.append(document.createTextNode(`${opts.label} `), badge, document.createTextNode(' ▾'));
+    const panel = el('div', 'facet-dd-panel');
+    dd.append(summary, panel);
+    // These sit mid-row, and on a phone toward the right edge: when the popover
+    // would run past the screen, hang it from the control's right edge instead.
+    // Decided on the click, BEFORE it opens (from the panel's minimum width), so
+    // it never paints off-screen first; `toggle` then corrects against the real
+    // width, which a long name can stretch.
+    const PANEL_MIN_PX = 160; // .facet-dd-panel min-width: 10rem
+    const viewportWidth = (): number => document.documentElement.clientWidth;
+    summary.addEventListener('click', () => {
+      if (dd.open) return; // closing
+      panel.classList.toggle('facet-dd-panel--end', dd.getBoundingClientRect().left + PANEL_MIN_PX > viewportWidth());
+    });
+    dd.addEventListener('toggle', () => {
+      if (dd.open && panel.getBoundingClientRect().right > viewportWidth()) {
+        panel.classList.add('facet-dd-panel--end');
+      }
+    });
+    return { dd, badge, panel };
+  };
+  const setBadge = (badge: HTMLElement, count: number, noun: string): void => {
+    badge.textContent = String(count);
+    badge.hidden = count <= 0;
+    badge.setAttribute('aria-label', `${count} ${noun}${count === 1 ? '' : 's'}`);
+  };
+
+  const cuisine = badgedDropdown({ label: 'Cuisine', testid: 'cuisine-dd', countTestid: 'cuisine-count' });
+  const season = badgedDropdown({ label: 'In season', testid: 'season-dd', countTestid: 'season-count' });
 
   // The Sort control (owner ask 2026-07-23): an icon-only disclosure squeezed
   // between Filters ▾ and the count. The same facet-dd popover idiom, but the
@@ -214,7 +268,7 @@ export const renderToolbar = (opts: {
   };
   compactMq.addEventListener('change', applyStatus);
 
-  rowControls.append(viewSegmented, filtersDd, sortDd, countBlock);
+  rowControls.append(viewSegmented, filtersDd, cuisine.dd, season.dd, sortDd, countBlock);
 
   toolbar.append(rowSearch, rowControls);
 
@@ -233,13 +287,23 @@ export const renderToolbar = (opts: {
 
   // Facet checkbox change (event-delegated): report the change; the page updates
   // state + re-renders, leaving the Filters popover open and intact.
-  facetsContainer.addEventListener('change', (event) => {
+  const onFacetTick = (event: Event): void => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') return;
     const dimension = target.dataset['dimension'];
     const value = target.dataset['value'];
     if ((dimension !== 'cuisine' && dimension !== 'category') || value === undefined) return;
     callbacks.onFacetChange(dimension, value, target.checked);
+  };
+  facetsContainer.addEventListener('change', onFacetTick);
+  cuisine.panel.addEventListener('change', onFacetTick);
+
+  season.panel.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') return;
+    const id = target.dataset['season'];
+    if (id === undefined) return;
+    callbacks.onSeasonChange?.(id, target.checked);
   });
 
   // Sort pick (event-delegated): reflect it, close the popover (single-select —
@@ -254,11 +318,13 @@ export const renderToolbar = (opts: {
     callbacks.onSortChange(mode as SortMode);
   });
 
-  // Close either popover when clicking outside it (scoped to this bar).
+  // Close any popover when clicking outside it (scoped to this bar). A click on
+  // another dropdown's summary is outside this one, so only one is ever open.
   document.addEventListener('click', (event) => {
     const node = event.target as Node;
-    if (filtersDd.open && !filtersDd.contains(node)) filtersDd.removeAttribute('open');
-    if (sortDd.open && !sortDd.contains(node)) sortDd.removeAttribute('open');
+    for (const dd of [filtersDd, cuisine.dd, season.dd, sortDd]) {
+      if (dd.open && !dd.contains(node)) dd.removeAttribute('open');
+    }
   });
 
   return {
@@ -285,14 +351,30 @@ export const renderToolbar = (opts: {
         available: available.category,
         selected: selected.category,
       });
-      const cuisine = renderFacetGroup({
+      facetsContainer.replaceChildren(...(meal === null ? [] : [meal]));
+      const cuisines = renderFacetGroup({
         dimension: 'cuisine',
-        label: 'Cuisine',
         available: available.cuisine,
         selected: selected.cuisine,
       });
-      const groups = [meal, cuisine].filter((n): n is HTMLElement => n !== null);
-      facetsContainer.replaceChildren(...groups);
+      cuisine.panel.replaceChildren(...(cuisines === null ? [] : [cuisines]));
+      cuisine.dd.hidden = cuisines === null;
+      if (cuisines === null) cuisine.dd.removeAttribute('open');
+    },
+    rebuildSeason: (options, selected) => {
+      const rows = options.map((option) => {
+        const row = el('label', 'facet-dd-option');
+        row.dataset['testid'] = 'season-option';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.dataset['season'] = option.id;
+        box.checked = selected.includes(option.id);
+        row.append(box, document.createTextNode(option.label));
+        return row;
+      });
+      season.panel.replaceChildren(...rows);
+      season.dd.hidden = rows.length === 0;
+      if (rows.length === 0) season.dd.removeAttribute('open');
     },
     setStatus: (text, compact) => {
       statusText = text;
@@ -302,11 +384,9 @@ export const renderToolbar = (opts: {
     setResetVisible: (visible) => {
       resetBtn.hidden = !visible;
     },
-    setFilterCount: (count) => {
-      filtersBadge.textContent = String(count);
-      filtersBadge.hidden = count <= 0;
-      filtersBadge.setAttribute('aria-label', `${count} active filter${count === 1 ? '' : 's'}`);
-    },
+    setFilterCount: (count) => setBadge(filtersBadge, count, 'active filter'),
+    setCuisineCount: (count) => setBadge(cuisine.badge, count, 'cuisine'),
+    setSeasonCount: (count) => setBadge(season.badge, count, 'in-season item'),
     setSort: (mode) => {
       for (const [m, radio] of sortRadios) radio.checked = m === mode;
       reflectSortSummary(mode);

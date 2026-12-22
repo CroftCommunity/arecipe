@@ -61,7 +61,8 @@ export const PRODUCE: readonly Produce[] = [
   p('cucumber', 'Cucumber', ['cucumber'], [6, 7, 8, 9]),
   p('zucchini', 'Courgette / Zucchini', ['zucchini', 'courgette'], [6, 7, 8, 9]),
   p('green-bean', 'Green beans', ['green bean', 'french bean', 'runner bean'], [6, 7, 8, 9]),
-  p('bell-pepper', 'Bell pepper', ['bell pepper', 'pepper', 'capsicum'], [7, 8, 9, 10]),
+  // No bare "pepper": on a recipe line that is the spice ("salt and pepper").
+  p('bell-pepper', 'Bell pepper', ['bell pepper', 'red pepper', 'green pepper', 'yellow pepper', 'sweet pepper', 'capsicum'], [7, 8, 9, 10]),
   p('corn', 'Sweetcorn', ['corn', 'sweetcorn', 'sweet corn'], [7, 8, 9]),
   p('carrot', 'Carrots', ['carrot'], [6, 7, 8, 9, 10]),
   p('beetroot', 'Beetroot', ['beetroot', 'beet'], [6, 7, 8, 9, 10]),

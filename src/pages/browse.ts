@@ -9,6 +9,7 @@ import { renderAddCookPanel } from '../social/add-cook-panel.js';
 import { createResolver, type ResolvedIdentity } from '../identity/resolve.js';
 import { log } from '../log.js';
 import { mountShell } from '../nav.js';
+import { hasSessionHint } from '../auth/session-hint.js';
 import { pageView, shown as screenShown, used, usedOnce } from '../tally/app.js';
 import { createRecipeCache, type CachedRecipe } from '../recipes/cache.js';
 import { createExclusions } from '../recipes/exclusions.js';
@@ -45,13 +46,18 @@ import {
 } from '../recipes/export.js';
 import { renderToolbar } from '../recipes/toolbar.js';
 import {
-  renderInSeasonStrip,
   renderRecipeDetailsList,
   renderRecipeList,
   type RenderOptions,
 } from '../recipes/view.js';
 import { createSeasonalityPrefs } from '../seasonality/prefs.js';
-import { currentMonth, inSeasonProduce, inSeasonUriSet } from '../seasonality/season.js';
+import {
+  currentMonth,
+  inSeasonOptions,
+  inSeasonUriSet,
+  matchesSeasonPick,
+  type SeasonContext,
+} from '../seasonality/season.js';
 import { registerServiceWorker } from '../sw-register.js';
 
 const el = (tag: string, className?: string, text?: string): HTMLElement => {
@@ -135,11 +141,34 @@ const main = async (): Promise<void> => {
 
   // Persisted transient browse state (view/photos-only/facets) and the app-wide
   // diet preference (set in Settings, read here). renderCurrent applies both.
-  const browsePrefs = createBrowsePrefs(); // prefix 'browse' (default) — keys unchanged
+  // Browse opens on photos only, signed in or not (owner ask 2026-12-22). An
+  // uncheck sticks for a signed-in cook (localStorage) and lasts for the visit
+  // otherwise (sessionStorage: it holds through a recipe and back, and the next
+  // visit opens on photos only again). The zero-auth session hint is the only
+  // "signed in?" signal Browse may read.
+  const photosStorage = (): Storage | undefined => {
+    try {
+      return hasSessionHint() ? window.localStorage : window.sessionStorage;
+    } catch {
+      return undefined; // storage blocked: the choice lives for this page only
+    }
+  };
+  const photosStore = photosStorage();
+  const browsePrefs = createBrowsePrefs({
+    photosDefault: true,
+    ...(photosStore !== undefined ? { photosStorage: photosStore } : {}),
+  });
   const dietPreference = createDietPreference();
   const tastePreference = createTastePreference();
   const seasonalityPrefs = createSeasonalityPrefs();
   let state: BrowseState = browsePrefs.load();
+
+  // "In season" picks (produce ids): transient like the text query. What is in
+  // season changes under a stored pick, so nothing here is persisted.
+  let seasonPicks: string[] = [];
+  // Null when the Settings toggle is off: no badge, no dropdown, no filter.
+  const seasonContext = (): SeasonContext | null =>
+    seasonalityPrefs.enabled() ? { month: currentMonth(), region: seasonalityPrefs.region() } : null;
 
   // Transient text-search query (D7): NOT persisted — navigating away drops it.
   // The MiniSearch index is memoized on the feed's array identity (D6), so facet
@@ -180,10 +209,14 @@ const main = async (): Promise<void> => {
   // no plan-record fetch, no auth (Browse ships zero auth code, and this keeps
   // it that way). Present → the planned-history sorts are offered and the
   // never-planned tail group renders; absent → Browse is unchanged.
-  const plannedIndex: Map<string, PlannedEntry> | null =
+  const cachedPlanned: Map<string, PlannedEntry> | null =
     (await createPlannedIndexCache()
       .read()
       .catch(() => null)) ?? null;
+  // An EMPTY index is no history: the Plan page writes the cache for anyone who
+  // opens it, signed in or not, planned or not. Offering "Longest since
+  // planned" over nothing put every recipe under "Never planned".
+  const plannedIndex = cachedPlanned !== null && cachedPlanned.size > 0 ? cachedPlanned : null;
 
   // A neutral state for the eligibility pass: no on-tab filters, so only the
   // standing preferences (diet via matchesFilter, taste via matchesTaste) apply.
@@ -224,22 +257,40 @@ const main = async (): Promise<void> => {
     };
   };
 
-  // On-tab filters only (photos + facets + text query): these drive both the
-  // reset control and the "X of N" status. The Settings-owned standing
-  // preferences (diet + taste) are deliberately excluded — they define the
-  // eligible pool (the N itself, see computeShown), not a filter over it.
-  const hasBrowseFilters = (s: BrowseState): boolean =>
-    s.photosOnly || s.facets.cuisine.length > 0 || s.facets.category.length > 0 || query.trim() !== '';
+  // On-tab filters only (photos + facets + in-season picks + text query): these
+  // drive both the reset control and the "X of N" status. The Settings-owned
+  // standing preferences (diet + taste) are deliberately excluded — they define
+  // the eligible pool (the N itself, see computeShown), not a filter over it.
+  const hasBrowseFilters = (s: BrowseState, picks: readonly string[]): boolean =>
+    s.photosOnly ||
+    s.facets.cuisine.length > 0 ||
+    s.facets.category.length > 0 ||
+    picks.length > 0 ||
+    query.trim() !== '';
 
   // The result sets behind the current view. Two layers, counted differently:
   //   eligible — the standing-preference pool (see eligibleEntries): the
   //     baseline "N" in the status.
   //   shown — eligible narrowed by the on-tab filters (photos, facets, text
   //     query): the "X" in "X of N", and what the export serializes.
-  const computeShown = (): { eligible: CachedRecipe[]; shown: CachedRecipe[]; effective: BrowseState } => {
+  const computeShown = (): {
+    eligible: CachedRecipe[];
+    shown: CachedRecipe[];
+    effective: BrowseState;
+    picks: string[];
+  } => {
     const eligible = eligibleEntries();
     const effective = effectiveState();
-    const facetFiltered = eligible.filter((e) => matchesFilter(e.value, { state: effective, diet: [] }));
+    // A pick only counts while the eligible pool still offers it (the same
+    // "inert, not dropped" rule the facets follow).
+    const ctx = seasonContext();
+    const offered = ctx === null ? [] : inSeasonOptions(eligible, ctx).map((o) => o.id);
+    const picks = seasonPicks.filter((id) => offered.includes(id));
+    const facetFiltered = eligible.filter(
+      (e) =>
+        matchesFilter(e.value, { state: effective, diet: [] }) &&
+        (ctx === null || matchesSeasonPick(e.value, picks, ctx)),
+    );
     // Text search runs AFTER the facet filter and BEFORE version collapse (D5):
     // with an active query only matches survive, in score order; an empty query
     // is the identity (facet order preserved). The index is over the whole feed
@@ -257,29 +308,52 @@ const main = async (): Promise<void> => {
       (state.sort === 'default' && query.trim() !== '')
         ? matched
         : sortEntries(matched, state.sort, { daySeed: todaySeed() });
-    return { eligible, shown, effective };
+    return { eligible, shown, effective, picks };
   };
 
   const renderCurrent = (): void => {
     if (current === null) return;
-    const { eligible, shown, effective } = computeShown();
+    const { eligible, shown, effective, picks } = computeShown();
+    const filtered = hasBrowseFilters(effective, picks);
     // The first time anything is on screen (once per page view; later renders are ignored).
     if (shown.length > 0) screenShown('time_browse_first_result');
     // A plain count of the eligible pool: "N recipes"; with an on-tab filter
     // active, the honest "X of N recipes" ("X/N" at phone widths, where the
     // long form pushes the reset + count off the controls row).
     toolbar.setStatus(
-      hasBrowseFilters(effective)
-        ? `${shown.length} of ${eligible.length} recipes`
+      // The suffix (offline copies, an unavailable cook) rides both forms: with
+      // photos only on by default, the filtered form is the usual one.
+      filtered
+        ? `${shown.length} of ${eligible.length} recipes${current.statusSuffix ?? ''}`
         : `${eligible.length} ${eligible.length === 1 ? 'recipe' : 'recipes'}${current.statusSuffix ?? ''}`,
-      hasBrowseFilters(effective) ? `${shown.length}/${eligible.length}` : undefined,
+      filtered ? `${shown.length}/${eligible.length}` : undefined,
     );
-    toolbar.setResetVisible(hasBrowseFilters(effective));
-    // Filters ▾ badge = active browse filters (photos + facets); the text query
-    // is a row-1 control, counted separately by its own presence.
-    toolbar.setFilterCount(
-      (effective.photosOnly ? 1 : 0) + effective.facets.cuisine.length + effective.facets.category.length,
-    );
+    toolbar.setResetVisible(filtered);
+    // Each dropdown's badge counts what is active inside it: Filters ▾ = photos
+    // + meals, Cuisine ▾ = cuisines, In season ▾ = picks. The text query is a
+    // row-1 control, counted separately by its own presence.
+    toolbar.setFilterCount((effective.photosOnly ? 1 : 0) + effective.facets.category.length);
+    toolbar.setCuisineCount(effective.facets.cuisine.length);
+    toolbar.setSeasonCount(picks.length);
+    // Filters that hide everything: say so and offer the lot in one tap. With
+    // photos only on by default this is where a cook with no photos lands.
+    if (shown.length === 0 && eligible.length > 0 && filtered) {
+      const empty = el('p', 'empty-state');
+      empty.dataset['testid'] = 'browse-filtered-empty';
+      const showAll = el(
+        'button',
+        'button',
+        `Show all ${eligible.length} ${eligible.length === 1 ? 'recipe' : 'recipes'}`,
+      ) as HTMLButtonElement;
+      showAll.type = 'button';
+      showAll.dataset['testid'] = 'browse-show-all';
+      showAll.addEventListener('click', () => resetFilters());
+      empty.append(document.createTextNode('No recipes match the filters. '), showAll);
+      pager.hidden = true;
+      pagerHint.textContent = '';
+      listContainer.replaceChildren(empty);
+      return;
+    }
     // Planned-history sort (D6): render the planned recipes in order, then the
     // never-planned (or future-only) recipes in a labelled tail group below a
     // divider — never interleaved. This view skips version-collapse/paging (the
@@ -314,16 +388,11 @@ const main = async (): Promise<void> => {
     // badge linking to the compare grid); single recipes are untouched.
     const { representatives, counts } = collapseVersions(shown);
     options.versionCounts = counts;
-    // Seasonality (Feature B): boost only. The main feed order is untouched —
-    // the boost surfaces as an "In season now" strip above it plus a quiet badge
-    // on matching cards. With the setting off, this whole block is skipped and
-    // Browse is byte-identical to the pre-feature baseline.
-    let seasonStrip: HTMLElement | null = null;
-    if (seasonalityPrefs.enabled()) {
-      const ctx = { month: currentMonth(), region: seasonalityPrefs.region() };
-      options.inSeasonUris = inSeasonUriSet(representatives, ctx);
-      seasonStrip = renderInSeasonStrip(inSeasonProduce(representatives, ctx));
-    }
+    // Seasonality (Feature B): the feed order is untouched — in-season recipes
+    // get a quiet badge, and the toolbar's "In season ▾" dropdown filters to a
+    // picked item. With the setting off there is no badge and no dropdown.
+    const ctx = seasonContext();
+    if (ctx !== null) options.inSeasonUris = inSeasonUriSet(representatives, ctx);
     // Window the collapsed cards to one page; the arrows step through the rest.
     const page = windowPage(representatives, { offset: browseOffset, size: BROWSE_PAGE_SIZE });
     browseOffset = page.total === 0 ? 0 : page.start - 1; // sync to the clamped window
@@ -333,23 +402,39 @@ const main = async (): Promise<void> => {
     pagerPrev.disabled = !page.hasPrev;
     pagerNext.disabled = !page.hasNext;
     const render = state.view === 'details' ? renderRecipeDetailsList : renderRecipeList;
-    const rendered = render(page.items, options);
-    if (seasonStrip !== null) listContainer.replaceChildren(seasonStrip, rendered);
-    else listContainer.replaceChildren(rendered);
+    listContainer.replaceChildren(render(page.items, options));
     log.debug('browse', 'render', {
       kind: current.kind,
       view: state.view,
       shown: shown.length,
       total: eligible.length,
-      filtered: hasBrowseFilters(effective),
+      filtered,
     });
+  };
+
+  // Clear every on-tab filter (the count block's reset, and the empty list's
+  // "Show all"). Photos only goes off with the rest: for a signed-in cook that
+  // is an uncheck, and it sticks.
+  const resetFilters = (): void => {
+    state = { ...state, photosOnly: false, facets: { cuisine: [], category: [] } };
+    browsePrefs.save(state);
+    seasonPicks = [];
+    query = '';
+    toolbar.setSearch('');
+    toolbar.setPhotos(false);
+    browseOffset = 0;
+    log.info('browse', 'filters reset');
+    showCurrent(); // rebuild the (now-empty) facet groups + re-render
   };
 
   // Rebuild the facet dropdowns from the eligible pool's available facets.
   // Called when `current` changes (feed vs search) — NOT on a facet checkbox
   // change. (Reloading the page picks up Settings changes to diet/taste.)
   const rebuildToolbarFacets = (): void => {
-    toolbar.rebuildFacets(availableFacets(eligibleEntries()), state.facets);
+    const eligible = eligibleEntries();
+    toolbar.rebuildFacets(availableFacets(eligible), state.facets);
+    const ctx = seasonContext();
+    toolbar.rebuildSeason(ctx === null ? [] : inSeasonOptions(eligible, ctx), seasonPicks);
   };
 
   // Show the current list: rebuild the (feed-dependent) facet dropdowns, then
@@ -395,6 +480,13 @@ const main = async (): Promise<void> => {
         log.debug('browse', 'facets changed', { dimension, selected: [...selected] });
         renderCurrent();
       },
+      onSeasonChange: (id, checked) => {
+        seasonPicks = checked ? [...seasonPicks.filter((p) => p !== id), id] : seasonPicks.filter((p) => p !== id);
+        browseOffset = 0;
+        if (checked) used('feature_filter');
+        log.debug('browse', 'season picks changed', { picks: seasonPicks.length });
+        renderCurrent();
+      },
       onQueryChange: (q) => {
         query = q;
         browseOffset = 0; // a new query set → back to page 1
@@ -410,16 +502,7 @@ const main = async (): Promise<void> => {
         log.debug('browse', 'sort changed', { sort });
         renderCurrent();
       },
-      onReset: () => {
-        state = { ...state, photosOnly: false, facets: { cuisine: [], category: [] } };
-        browsePrefs.save(state);
-        query = '';
-        toolbar.setSearch('');
-        toolbar.setPhotos(false);
-        browseOffset = 0;
-        log.info('browse', 'filters reset');
-        showCurrent(); // rebuild the (now-empty) facet groups + re-render
-      },
+      onReset: () => resetFilters(),
     },
   });
 
