@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 import type { CachedRecipe } from '../../../src/recipes/cache.js';
 import {
   applySeasonBoost,
+  currentMonth,
   inSeasonOptions,
+  inSeasonUriSet,
   isInSeason,
   matchesSeasonPick,
   matchProduceLine,
@@ -137,6 +139,46 @@ describe('matchesSeasonPick — filtering by a picked in-season item', () => {
   });
 });
 
+// Closed after a mutation run (2026-12-22): each of these let a broken matcher
+// through a green suite.
+describe('currentMonth', () => {
+  it('is the calendar month, 1 to 12', () => {
+    expect(currentMonth(new Date(2026, 0, 15))).toBe(1);
+    expect(currentMonth(new Date(2026, 6, 15))).toBe(7);
+    expect(currentMonth(new Date(2026, 11, 31))).toBe(12);
+  });
+});
+
+describe('a record whose ingredients are not a clean list of lines', () => {
+  it('skips entries that are not text and still reads the ones that are', () => {
+    const value = { ingredients: [42, null, '2 tomatoes', { name: 'cucumber' }] };
+    expect(seasonBoost(value, 7, 'northern-temperate')).toBe(1);
+  });
+
+  it('finds nothing when ingredients is not a list at all', () => {
+    expect(seasonBoost({ ingredients: '2 tomatoes' }, 7, 'northern-temperate')).toBe(0);
+    expect(seasonBoost({}, 7, 'northern-temperate')).toBe(0);
+  });
+});
+
+describe('inSeasonUriSet — which cards get the "In season" badge', () => {
+  const july = { month: 7, region: 'northern-temperate' as const };
+
+  it('holds exactly the recipes with something in season', () => {
+    const entries = [
+      cached({ uri: 'salad', ingredients: ['2 tomatoes'] }),
+      cached({ uri: 'pancakes', ingredients: ['2 cups flour'] }),
+      cached({ uri: 'tart', ingredients: ['2 lemons'] }), // lemon: not July
+      cached({ uri: 'soup', ingredients: ['1 cucumber'] }),
+    ];
+    expect([...inSeasonUriSet(entries, july)].sort()).toEqual(['salad', 'soup']);
+  });
+
+  it('is empty for no recipes', () => {
+    expect(inSeasonUriSet([], july).size).toBe(0);
+  });
+});
+
 describe('applySeasonBoost — boost only, never a drag (B-D4)', () => {
   const north = { month: 7, region: 'northern-temperate' as const };
 
@@ -158,6 +200,21 @@ describe('applySeasonBoost — boost only, never a drag (B-D4)', () => {
 
     // Stable within groups: the two out-of-season entries keep their order.
     expect(uris(out).filter((u) => u !== 'at://x/3')).toEqual(['at://x/1', 'at://x/2']);
+  });
+
+  it('moves an in-season recipe ahead of one that is not, keeping each group in order', () => {
+    const entries = [
+      cached({ uri: 'pancakes', ingredients: ['2 cups flour'] }),
+      cached({ uri: 'salad', ingredients: ['2 tomatoes'] }),
+      cached({ uri: 'toast', ingredients: ['2 slices bread'] }),
+      cached({ uri: 'soup', ingredients: ['1 cucumber'] }),
+    ];
+    expect(uris(applySeasonBoost(entries, { month: 7, region: 'northern-temperate' }))).toEqual([
+      'salad',
+      'soup',
+      'pancakes',
+      'toast',
+    ]);
   });
 
   it('does not mutate its input array', () => {

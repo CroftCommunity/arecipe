@@ -866,6 +866,15 @@ test('planner start-date defaults to the next Monday for a fresh plan (D7)', asy
   expect(new Date(`${value}T00:00:00Z`).getUTCDay()).toBe(1);
 });
 
+// The "resume your plan" notice is for an account with plans to resume. With
+// nothing to offer it must take no space: its flex layout used to defeat the
+// hidden attribute and leave an empty bordered bar at the top of the Plan page.
+test('the Plan page shows no resume notice when there is nothing to resume', async ({ page }) => {
+  await page.goto('/plan.html');
+  await expect(page.getByTestId('builder')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('recovery-notice')).toBeHidden();
+});
+
 // The chip mirrors YOUR published plans to a calendar, so it needs a session.
 // Signed out it used to read "Calendar: synced ✓" beside a Resync button that
 // had nothing to sync (owner report 2026-12-22).

@@ -140,6 +140,14 @@ test('a running timer shows in the focus strip', async ({ page }) => {
   await expect(strip).toContainText('sauce');
 });
 
+// With no timers the list is marked hidden; its flex layout used to defeat the
+// attribute and leave an empty list in the page.
+test('with no timers running, the timer list is not rendered', async ({ page }) => {
+  await page.goto('/timers.html');
+  await expect(page.getByTestId('timer-list')).toHaveCount(1);
+  expect(await page.getByTestId('timer-list').evaluate((node) => getComputedStyle(node).display)).toBe('none');
+});
+
 test('notification permission is not requested on load, only after opting in', async ({ page }) => {
   await stubNotification(page);
   await page.goto('/timers.html');
