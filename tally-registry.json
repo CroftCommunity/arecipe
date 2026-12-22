@@ -181,10 +181,30 @@
       "expires": "2027-12-31",
       "disclosure": "How long your drafts took to appear in Alchemy, as one of seven broad ranges"
     },
-    "active_day": {
-      "type": "region",
+    "active_place": {
+      "type": "place",
       "expires": "2027-12-31",
-      "disclosure": "That arecipe was used on a day, with one of six broad regions (such as Europe) taken from this device’s time zone"
+      "disclosure": "That the app was used on a given day, and in which of seventeen parts of the world, taken from this device's time zone setting (never from its address)"
+    },
+    "active_browser": {
+      "type": "browser",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version"
+    },
+    "active_engine": {
+      "type": "engine",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and on which browser engine (Chromium, WebKit, Gecko or another), with no version"
+    },
+    "active_system": {
+      "type": "system",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and on which kind of system (Android, iOS, Windows, macOS, Linux or another), with no version"
+    },
+    "active_device": {
+      "type": "device",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and whether on a phone, a tablet or a desktop"
     },
     "nav_browse__to__recipe": {
       "type": "move",
