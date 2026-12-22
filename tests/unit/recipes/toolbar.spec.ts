@@ -117,17 +117,15 @@ describe('renderToolbar — D7 single Filters disclosure', () => {
     expect(filtersDisclosure(without.element).querySelector('.diet-pref-link')).toBeNull();
   });
 
-  it('renders Meal / Cuisine facet groups inside the disclosure on rebuildFacets', () => {
+  it('keeps the Meal group inside Filters on rebuildFacets; cuisines are not in it', () => {
     const toolbar = renderToolbar({ callbacks: noopCallbacks() });
     toolbar.rebuildFacets(
       { cuisine: ['Italian', 'Thai'], category: ['Dessert'] },
       { cuisine: ['Thai'], category: [] },
     );
     const dd = filtersDisclosure(toolbar.element);
-    const boxes = dd.querySelectorAll('input[type="checkbox"][data-dimension]');
-    expect(boxes.length).toBe(3); // 2 cuisine + 1 category, all inside the popover
-    const thai = dd.querySelector<HTMLInputElement>('input[data-dimension="cuisine"][data-value="Thai"]')!;
-    expect(thai.checked).toBe(true);
+    expect(dd.querySelectorAll('input[data-dimension="category"]').length).toBe(1);
+    expect(dd.querySelectorAll('input[data-dimension="cuisine"]').length).toBe(0);
   });
 
   it('setFilterCount drives the count badge, hidden at zero', () => {
@@ -316,5 +314,114 @@ describe('renderToolbar — Sort control', () => {
     expect(summary.classList.contains('facet-dd-summary--active')).toBe(true);
     toolbar.setSort('default');
     expect(summary.classList.contains('facet-dd-summary--active')).toBe(false);
+  });
+});
+
+// Cuisine is its own dropdown (owner ask 2026-12-22): the list is long, and
+// inside Filters it sat below every meal. Same popover idiom, multi-select.
+const cuisineDisclosure = (root: HTMLElement): HTMLDetailsElement =>
+  root.querySelector<HTMLDetailsElement>('[data-testid="cuisine-dd"]')!;
+
+describe('renderToolbar — Cuisine dropdown', () => {
+  it('lists the available cuisines in its own disclosure, the selected ones checked', () => {
+    const toolbar = renderToolbar({ callbacks: noopCallbacks() });
+    toolbar.rebuildFacets({ cuisine: ['Italian', 'Thai'], category: [] }, { cuisine: ['Thai'], category: [] });
+    const dd = cuisineDisclosure(toolbar.element);
+    expect(dd.hidden).toBe(false);
+    expect(dd.querySelector('summary')!.textContent).toContain('Cuisine');
+    const boxes = [...dd.querySelectorAll<HTMLInputElement>('input[data-dimension="cuisine"]')];
+    expect(boxes.map((b) => b.dataset['value'])).toEqual(['Italian', 'Thai']);
+    expect(boxes.map((b) => b.checked)).toEqual([false, true]);
+  });
+
+  it('is hidden when the recipes carry no cuisine at all', () => {
+    const toolbar = renderToolbar({ callbacks: noopCallbacks() });
+    expect(cuisineDisclosure(toolbar.element).hidden).toBe(true);
+    toolbar.rebuildFacets({ cuisine: [], category: ['Dessert'] }, { cuisine: [], category: [] });
+    expect(cuisineDisclosure(toolbar.element).hidden).toBe(true);
+  });
+
+  it('reports a cuisine tick through onFacetChange', () => {
+    const calls: [string, string, boolean][] = [];
+    const toolbar = renderToolbar({
+      callbacks: noopCallbacks({ onFacetChange: (d, v, c) => calls.push([d, v, c]) }),
+    });
+    toolbar.rebuildFacets({ cuisine: ['Thai'], category: [] }, { cuisine: [], category: [] });
+    const box = cuisineDisclosure(toolbar.element).querySelector<HTMLInputElement>('input[data-value="Thai"]')!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(calls).toEqual([['cuisine', 'Thai', true]]);
+  });
+
+  it('setCuisineCount drives its own badge, hidden at zero', () => {
+    const toolbar = renderToolbar({ callbacks: noopCallbacks() });
+    const badge = toolbar.element.querySelector<HTMLElement>('[data-testid="cuisine-count"]')!;
+    expect(badge.hidden).toBe(true);
+    toolbar.setCuisineCount(2);
+    expect(badge.textContent).toBe('2');
+    expect(badge.hidden).toBe(false);
+    toolbar.setCuisineCount(0);
+    expect(badge.hidden).toBe(true);
+  });
+});
+
+// "In season" is a dropdown of what is in season in the recipes on screen; a
+// tick filters to the recipes that use it (owner ask 2026-12-22). It replaces
+// the old strip of chips, which named the produce and did nothing.
+const seasonDisclosure = (root: HTMLElement): HTMLDetailsElement =>
+  root.querySelector<HTMLDetailsElement>('[data-testid="season-dd"]')!;
+
+describe('renderToolbar — In season dropdown', () => {
+  it('is hidden until the page hands it something in season', () => {
+    const toolbar = renderToolbar({ callbacks: noopCallbacks() });
+    expect(seasonDisclosure(toolbar.element).hidden).toBe(true);
+    toolbar.rebuildSeason([{ id: 'leek', label: 'Leeks' }], []);
+    expect(seasonDisclosure(toolbar.element).hidden).toBe(false);
+    toolbar.rebuildSeason([], []);
+    expect(seasonDisclosure(toolbar.element).hidden).toBe(true);
+  });
+
+  it('lists the items by label, the picked ones checked', () => {
+    const toolbar = renderToolbar({ callbacks: noopCallbacks() });
+    toolbar.rebuildSeason(
+      [
+        { id: 'leek', label: 'Leeks' },
+        { id: 'lemon', label: 'Lemons' },
+      ],
+      ['lemon'],
+    );
+    const dd = seasonDisclosure(toolbar.element);
+    expect(dd.querySelector('summary')!.textContent).toContain('In season');
+    const options = [...dd.querySelectorAll<HTMLElement>('[data-testid="season-option"]')];
+    expect(options.map((o) => o.textContent)).toEqual(['Leeks', 'Lemons']);
+    expect(options.map((o) => o.querySelector('input')!.checked)).toEqual([false, true]);
+  });
+
+  it('reports a tick through onSeasonChange, by produce id', () => {
+    const calls: [string, boolean][] = [];
+    const toolbar = renderToolbar({
+      callbacks: noopCallbacks({ onSeasonChange: (id, checked) => calls.push([id, checked]) }),
+    });
+    toolbar.rebuildSeason([{ id: 'leek', label: 'Leeks' }], []);
+    const box = seasonDisclosure(toolbar.element).querySelector<HTMLInputElement>('input[data-season="leek"]')!;
+    box.checked = true;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(calls).toEqual([['leek', true]]);
+  });
+
+  it('setSeasonCount drives its own badge, hidden at zero', () => {
+    const toolbar = renderToolbar({ callbacks: noopCallbacks() });
+    const badge = toolbar.element.querySelector<HTMLElement>('[data-testid="season-count"]')!;
+    expect(badge.hidden).toBe(true);
+    toolbar.setSeasonCount(1);
+    expect(badge.textContent).toBe('1');
+    expect(badge.hidden).toBe(false);
+  });
+
+  it('orders the controls row: Filters, Cuisine, In season, then sort', () => {
+    const toolbar = renderToolbar({ callbacks: noopCallbacks() });
+    const controls = toolbar.element.querySelector('.toolbar-row--controls')!;
+    const order = [...controls.children].map((c) => (c as HTMLElement).dataset['testid']).filter((t) => t !== undefined);
+    expect(order).toEqual(['filters-dd', 'cuisine-dd', 'season-dd', 'sort-dd']);
   });
 });

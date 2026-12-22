@@ -198,7 +198,7 @@ const main = async (): Promise<void> => {
     el(
       'p',
       'status',
-      'Highlights recipes with ingredients in season now — a gentle boost, never a warning. Turn off for identical behaviour to before.',
+      'Marks recipes with ingredients in season now, and adds an “In season” filter to Browse and your Cookbook. Never a warning. Turn off to remove both.',
     ),
   );
   const seasonalityPrefs = createSeasonalityPrefs();

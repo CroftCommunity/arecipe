@@ -5,6 +5,7 @@
 // return empty lists, so the feed IS the mixed fixture. Reused by Phases 5/7.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { withPhotosOff } from './helpers/browse.js';
 
 const atprotoFixture = (name: string): string =>
   readFileSync(new URL(`../fixtures/atproto/${name}`, import.meta.url), 'utf8');
@@ -19,7 +20,9 @@ const AUTHORS = [
   { did: 'did:plc:vspq46f5zmrlesaszlyfliy2', pds: 'https://pds3.test', records: false },
 ];
 
-const routeMixedFeed = async (page: Page): Promise<void> => {
+// The feed, with nothing said about the photos default (the tests of that
+// default use this one).
+const routeMixedFeedOnly = async (page: Page): Promise<void> => {
   const template = JSON.parse(identityFixture('plc-diddoc-ngvalidation2112.json')) as {
     id: string;
     service: { serviceEndpoint: string }[];
@@ -41,10 +44,24 @@ const routeMixedFeed = async (page: Page): Promise<void> => {
   }
 };
 
-// D7: photos-only + Meal/Cuisine facets + reset all live inside ONE "Filters ▾"
-// disclosure. Open it before touching those controls.
+// The feed with "Photos only" already unchecked, so every one of the four
+// recipes is on screen: what the control tests below start from.
+const routeMixedFeed = async (page: Page): Promise<void> => {
+  await withPhotosOff(page);
+  await routeMixedFeedOnly(page);
+};
+
+// Photos-only + the Meal facet live inside the "Filters ▾" disclosure. Open it
+// before touching those controls.
 const openFilters = async (page: Page): Promise<void> => {
   const dd = page.getByTestId('filters-dd');
+  const open = await dd.evaluate((node) => (node as HTMLDetailsElement).open);
+  if (!open) await dd.locator('summary').click();
+};
+
+// Cuisine is its own dropdown beside Filters.
+const openCuisine = async (page: Page): Promise<void> => {
+  const dd = page.getByTestId('cuisine-dd');
   const open = await dd.evaluate((node) => (node as HTMLDetailsElement).open);
   if (!open) await dd.locator('summary').click();
 };
@@ -137,19 +154,118 @@ test('Details view composes with photos-only', async ({ page }) => {
   await expect(page.getByTestId('recipe-item')).toHaveCount(3); // image-less row dropped
 });
 
-test('photos-only choice persists across reload', async ({ page }) => {
-  await routeMixedFeed(page);
+// Browse opens on photos only, signed in or not (owner ask 2026-12-22). What
+// differs is how long an uncheck lasts: for good when signed in, for the visit
+// when not.
+test('Browse opens on photos only: the image-less recipe is out and the count says so', async ({ page }) => {
+  await routeMixedFeedOnly(page);
   await page.goto('/');
-  await expect(page.getByTestId('recipe-item').first()).toBeVisible({ timeout: 15_000 });
-  await openFilters(page);
-  await page.getByTestId('photos-only').check();
   await expect(page.getByTestId('recipe-item')).toHaveCount(3);
-
-  await page.reload();
-  await expect(page.getByTestId('recipe-item').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('recipes-status')).toContainText('3 of 4 recipes');
+  await expect(page.getByTestId('filters-count')).toHaveText('1');
   await openFilters(page);
   await expect(page.getByTestId('photos-only')).toBeChecked();
+});
+
+test('signed out, an uncheck lasts for the visit and a new visit opens on photos only again', async ({
+  page,
+  context,
+}) => {
+  await routeMixedFeedOnly(page);
+  await page.goto('/');
   await expect(page.getByTestId('recipe-item')).toHaveCount(3);
+  await openFilters(page);
+  await page.getByTestId('photos-only').uncheck();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+
+  // Same tab: it holds through a reload (and so through a recipe and back).
+  await page.reload();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+
+  // A new tab is a new visit: photos only again.
+  const next = await context.newPage();
+  await routeMixedFeedOnly(next);
+  await next.goto('/');
+  await expect(next.getByTestId('recipe-item')).toHaveCount(3);
+});
+
+test('signed in, an uncheck sticks: a new visit still shows every recipe', async ({ page, context }) => {
+  // The zero-auth session hint is all Browse reads. `/index.html` with a
+  // same-origin referrer is how a signed-in cook reaches Browse (the bare home
+  // entry routes them to the Cookbook, landing.spec.ts).
+  await context.addInitScript(() => localStorage.setItem('arecipe-session', '1'));
+  await routeMixedFeedOnly(page);
+  await page.goto('/reference.html');
+  await page.getByTestId('tab-browse').click();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(3); // on by default here too
+  await openFilters(page);
+  await page.getByTestId('photos-only').uncheck();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+
+  const next = await context.newPage();
+  await routeMixedFeedOnly(next);
+  await next.goto('/reference.html');
+  await next.getByTestId('tab-browse').click();
+  await expect(next.getByTestId('recipe-item')).toHaveCount(4);
+  await openFilters(next);
+  await expect(next.getByTestId('photos-only')).not.toBeChecked();
+});
+
+// On a phone the Cuisine and In season dropdowns sit toward the right of the
+// controls; their popovers must open inside the screen, not past its edge.
+test('the Cuisine popover stays inside a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await routeMixedFeed(page);
+  await page.goto('/');
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+  await openCuisine(page);
+  const panel = page.getByTestId('cuisine-dd').locator('.facet-dd-panel');
+  await expect(panel).toBeVisible();
+  const box = (await panel.boundingBox())!;
+  expect(box.x, 'left edge on screen').toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, 'right edge on screen').toBeLessThanOrEqual(360);
+});
+
+// With photos only on from the start, "nothing here" is often just the filter.
+// The empty list says so and offers every recipe in one tap.
+test('filters that hide everything say so, and one tap shows all the recipes', async ({ page }) => {
+  await routeMixedFeedOnly(page);
+  await page.goto('/');
+  await expect(page.getByTestId('recipe-item')).toHaveCount(3);
+  await openFilters(page);
+  await page.locator('input[data-dimension=category][data-value=dinner]').check(); // Greek Salad only
+  await expect(page.getByTestId('recipe-item')).toHaveCount(1);
+  await openCuisine(page);
+  await page.locator('input[data-dimension=cuisine][data-value=italian]').check(); // Minestrone: no photo
+  await expect(page.getByTestId('recipe-item')).toHaveCount(0);
+  await expect(page.getByTestId('recipes-status')).toContainText('0 of 4 recipes');
+  const empty = page.getByTestId('browse-filtered-empty');
+  await expect(empty).toContainText('No recipes match the filters');
+  await empty.getByTestId('browse-show-all').click();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+  await expect(page.getByTestId('browse-filtered-empty')).toHaveCount(0);
+});
+
+// Cuisine is its own dropdown (owner ask 2026-12-22), no longer a group at the
+// bottom of Filters.
+test('Cuisine is its own dropdown: a tick narrows the feed and shows on its badge', async ({ page }) => {
+  await routeMixedFeed(page);
+  await page.goto('/');
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+  await openFilters(page);
+  await expect(page.getByTestId('filters-dd').locator('input[data-dimension=cuisine]')).toHaveCount(0);
+
+  await openCuisine(page);
+  await expect(page.getByTestId('filters-dd')).toHaveJSProperty('open', false); // one popover at a time
+  await page.getByTestId('cuisine-dd').locator('input[data-value=greek]').check();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(2); // Greek Salad + Lunch Bowl
+  await expect(page.getByTestId('recipes-status')).toContainText('2 of 4 recipes');
+  await expect(page.getByTestId('cuisine-count')).toHaveText('1');
+  await expect(page.getByTestId('filters-count')).toBeHidden();
+
+  await page.getByTestId('reset-filters').click();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+  await expect(page.getByTestId('cuisine-count')).toBeHidden();
 });
 
 // Facet filtering. Mixed fixture: Greek Salad (greek/dinner), American Pancakes
@@ -183,8 +299,9 @@ test('AND across dimensions: cuisine greek + meal lunch → one recipe', async (
   await routeMixedFeed(page);
   await page.goto('/');
   await expect(page.getByTestId('recipe-item')).toHaveCount(4);
-  await openFilters(page); // both dimensions share one popover
+  await openCuisine(page);
   await page.locator('input[data-dimension=cuisine][data-value=greek]').check();
+  await openFilters(page);
   await page.locator('input[data-dimension=category][data-value=lunch]').check();
   await expect(page.getByTestId('recipe-item')).toHaveCount(1); // Greek Vegan Lunch Bowl
   await expect(page.getByTestId('recipes-status')).toContainText('1 of 4 recipes');
@@ -229,6 +346,7 @@ test('facet selections persist across reload', async ({ page }) => {
 // Phase 4e: alternative versions of one dish collapse to a single badged card
 // linking to the compare grid; single recipes are untouched.
 const routeVersionsFeed = async (page: Page): Promise<void> => {
+  await withPhotosOff(page); // not about the photos default
   const template = JSON.parse(identityFixture('plc-diddoc-ngvalidation2112.json')) as {
     id: string;
     service: { serviceEndpoint: string }[];
@@ -271,6 +389,7 @@ const disableStarters = async (page: Page): Promise<void> => {
 };
 
 const routeCookTypeahead = async (page: Page): Promise<void> => {
+  await withPhotosOff(page); // not about the photos default
   const template = JSON.parse(identityFixture('plc-diddoc-ngvalidation2112.json')) as {
     id: string;
     service: { serviceEndpoint: string }[];
@@ -376,6 +495,7 @@ test('taste preference: a "never" cuisine hides matching recipes app-wide (Brows
 });
 
 const routeManyRecipes = async (page: Page, n: number): Promise<void> => {
+  await withPhotosOff(page); // not about the photos default
   const template = JSON.parse(identityFixture('plc-diddoc-ngvalidation2112.json')) as {
     id: string;
     service: { serviceEndpoint: string }[];
@@ -487,7 +607,7 @@ test('search composes with a facet: cuisine greek + query lemon → only the Lun
   await routeMixedFeed(page);
   await page.goto('/');
   await expect(page.getByTestId('recipe-item')).toHaveCount(4);
-  await openFilters(page);
+  await openCuisine(page);
   await page.locator('input[data-dimension=cuisine][data-value=greek]').check();
   await expect(page.getByTestId('recipe-item')).toHaveCount(2); // Greek Salad + Lunch Bowl
   await page.getByTestId('recipe-search').fill('lemon');

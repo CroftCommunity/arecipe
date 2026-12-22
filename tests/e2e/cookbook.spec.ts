@@ -131,21 +131,29 @@ const routeCookbookFixtures = async (page: Page): Promise<void> => {
   }
 };
 
-test('the Cookbook tab exists; signed-out it redirects to Browse (wiring)', async ({ page }) => {
+// Signed out, the Cookbook is a page that says what it is and how to get one
+// (owner ask 2026-12-22). It used to bounce to Browse, which read as a tab that
+// does not load.
+test('the Cookbook tab exists; signed out it opens a page that asks you to sign in (wiring)', async ({ page }) => {
   await page.goto('/');
   const tab = page.getByTestId('tab-cookbook');
   await expect(tab).toBeVisible({ timeout: 15_000 });
   await expect(tab).toHaveAttribute('href', /cookbook\.html$/);
   await tab.click();
-  // Signed-out, the cookbook is a signed-in surface → bounce to Browse (OQ10).
-  await expect(page).toHaveURL(/\/index\.html$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/cookbook\.html$/, { timeout: 15_000 });
+  const gate = page.getByTestId('cookbook-signed-out');
+  await expect(gate).toBeVisible();
+  await expect(gate).toContainText(/sign in/i);
+  await expect(gate.getByTestId('cookbook-signin')).toHaveAttribute('href', /signin\.html$/);
+  // Still the Cookbook tab, and the way back to recipes is one tap.
+  await expect(page.getByTestId('tab-cookbook')).toHaveClass(/tab--active/);
+  await expect(gate.getByRole('link', { name: /browse/i })).toHaveAttribute('href', /index\.html$/);
 });
 
-test('signed-out, the cookbook page redirects to Browse (OQ10)', async ({ page }) => {
-  // Anonymous visitors go to Browse — the cookbook is a signed-in surface now,
-  // and the members list moved to Account.
+test('signed out, opening cookbook.html directly stays there (no bounce to Browse)', async ({ page }) => {
   await page.goto('/cookbook.html');
-  await expect(page).toHaveURL(/\/index\.html$/, { timeout: 15_000 });
+  await expect(page.getByTestId('cookbook-signed-out')).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/cookbook\.html$/);
 });
 
 test('cookbook.html?did= renders the feed only — members moved to Account (OQ10)', async ({

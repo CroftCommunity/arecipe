@@ -10,6 +10,12 @@
 // non-vegetarian).
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { withPhotosOff } from './helpers/browse.js';
+
+// Not about Browse's photos-only default: start with every recipe on screen.
+test.beforeEach(async ({ page }) => {
+  await withPhotosOff(page);
+});
 
 const atprotoFixture = (name: string): string =>
   readFileSync(new URL(`../fixtures/atproto/${name}`, import.meta.url), 'utf8');

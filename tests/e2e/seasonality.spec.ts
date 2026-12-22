@@ -5,6 +5,7 @@
 // in season for the default Northern-temperate region and lemon is not.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { withPhotosOff } from './helpers/browse.js';
 
 const atprotoFixture = (name: string): string =>
   readFileSync(new URL(`../fixtures/atproto/${name}`, import.meta.url), 'utf8');
@@ -19,6 +20,7 @@ const AUTHORS = [
 ];
 
 const routeMixedFeed = async (page: Page): Promise<void> => {
+  await withPhotosOff(page); // all four recipes on screen; the photos default has its own tests
   const template = JSON.parse(identityFixture('plc-diddoc-ngvalidation2112.json')) as {
     id: string;
     service: { serviceEndpoint: string }[];
@@ -59,24 +61,68 @@ test('the in-season badge appears on a matching card and not on a non-produce ca
   await expect(pancakes.getByTestId('in-season-badge')).toHaveCount(0);
 });
 
-test('turning the setting off removes the badge and the strip (off = baseline)', async ({
+test('turning the setting off removes the badge and the dropdown (off = baseline)', async ({
   page,
 }) => {
   await page.clock.setFixedTime(JULY);
   await routeMixedFeed(page);
 
-  // On by default: at least one badge and the strip are present.
+  // On by default: at least one badge and the dropdown are present.
   await page.goto('/');
   await expect(page.getByTestId('recipe-item').first()).toBeVisible();
   expect(await page.getByTestId('in-season-badge').count()).toBeGreaterThan(0);
-  await expect(page.getByTestId('in-season-strip')).toBeVisible();
+  await expect(page.getByTestId('season-dd')).toBeVisible();
 
-  // Disable seasonality, reload: no badge, no strip anywhere.
+  // Disable seasonality, reload: no badge, no dropdown anywhere.
   await page.addInitScript(() => localStorage.setItem('seasonality-enabled', '0'));
   await page.goto('/');
   await expect(page.getByTestId('recipe-item').first()).toBeVisible();
   await expect(page.getByTestId('in-season-badge')).toHaveCount(0);
-  await expect(page.getByTestId('in-season-strip')).toHaveCount(0);
+  await expect(page.getByTestId('season-dd')).toBeHidden();
+});
+
+// "In season" is a dropdown of what is in season in the recipes on the page, and
+// a tick filters to the recipes that use it (owner ask 2026-12-22). In July the
+// mixed feed has tomato (Greek Salad, Minestrone) and cucumber (Greek Salad);
+// the Lunch Bowl's lemon is a winter item and is not offered.
+test('In season lists what the recipes have in season, and a tick filters to it', async ({ page }) => {
+  await page.clock.setFixedTime(JULY);
+  await routeMixedFeed(page);
+  await page.goto('/');
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+
+  await page.getByTestId('season-dd').locator('summary').click();
+  await expect(page.getByTestId('season-option')).toHaveText(['Cucumber', 'Tomatoes']);
+
+  await page.getByTestId('season-dd').locator('input[data-season=tomato]').check();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(2);
+  await expect(page.getByText('Greek Salad')).toBeVisible();
+  await expect(page.getByText('Italian Minestrone')).toBeVisible();
+  await expect(page.getByTestId('recipes-status')).toContainText('2 of 4 recipes');
+  await expect(page.getByTestId('season-count')).toHaveText('1');
+  // The list stays whole and the popover stays open for a second pick.
+  await expect(page.getByTestId('season-dd')).toHaveJSProperty('open', true);
+  await expect(page.getByTestId('season-option')).toHaveCount(2);
+
+  // The one visible reset clears it.
+  await page.getByTestId('reset-filters').click();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+  await expect(page.getByTestId('season-count')).toBeHidden();
+});
+
+test('an In season pick composes with the other filters', async ({ page }) => {
+  await page.clock.setFixedTime(JULY);
+  await routeMixedFeed(page);
+  await page.goto('/');
+  await expect(page.getByTestId('recipe-item')).toHaveCount(4);
+  await page.getByTestId('season-dd').locator('summary').click();
+  await page.getByTestId('season-dd').locator('input[data-season=tomato]').check();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(2);
+  // Photos only drops the image-less Minestrone from the two tomato recipes.
+  await page.getByTestId('filters-dd').locator('summary').click();
+  await page.getByTestId('photos-only').check();
+  await expect(page.getByTestId('recipe-item')).toHaveCount(1);
+  await expect(page.getByText('Greek Salad')).toBeVisible();
 });
 
 test('no copy anywhere states or implies anything is out of season', async ({ page }) => {

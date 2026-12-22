@@ -6,6 +6,12 @@
 // path. The snapshot files + PDS responses are routed (dist ships an empty
 // skeleton in this env).
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { withPhotosOff } from './helpers/browse.js';
+
+// Not about Browse's photos-only default: start with every recipe on screen.
+test.beforeEach(async ({ page }) => {
+  await withPhotosOff(page);
+});
 
 // These tests exercise revalidation logic, not the service worker, and they mock
 // the snapshot files with page.route. A registered SW serves those files from

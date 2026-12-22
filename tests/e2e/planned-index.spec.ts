@@ -173,3 +173,16 @@ test('Browse reads the planned-index cache but writes NO PDS record (22)', async
   // Reader only: Browse ships zero auth code — never a PDS write.
   expect(createRecordCalls).toBe(0);
 });
+
+// The Plan page writes the cache for anyone who opens it — signed out, nothing
+// planned. An empty index is no history, so the planned sorts are not offered
+// (owner report 2026-12-22: a signed-out visitor saw both).
+test('an empty planned-index cache offers no planned sorts on Browse', async ({ page }) => {
+  await seedPlannedIndex(page, []);
+  await page.goto('/');
+  await expect(page.getByTestId('recipe-search')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('sort-dd').locator('summary').click();
+  await expect(page.getByText('Name')).toBeVisible(); // the menu is open
+  await expect(page.getByText('Longest since planned')).toHaveCount(0);
+  await expect(page.getByText('Recently planned')).toHaveCount(0);
+});

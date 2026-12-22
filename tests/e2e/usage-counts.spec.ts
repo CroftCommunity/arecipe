@@ -42,6 +42,7 @@ test('opening a recipe adds one to the recipe counter, and nothing names the rec
 test('every screen counts itself once when opened', async ({ page }) => {
   const screens: [string, string][] = [
     ['/index.html', 'page_browse'],
+    ['/cookbook.html', 'page_cookbook'], // signed out it shows its own sign-in page
     ['/dish.html', 'page_dish'],
     ['/plan.html', 'page_plan'],
     ['/meals.html', 'page_meals'],
@@ -62,10 +63,12 @@ test('every screen counts itself once when opened', async ({ page }) => {
 });
 
 test('a visit that is sent on to another screen is counted there, not where it never showed', async ({ page }) => {
-  // Signed out, the Cookbook sends the visitor to Browse before showing anything.
+  // A device that was signed in but whose session did not restore: the Cookbook
+  // sends the visitor to sign-in before showing anything.
+  await page.addInitScript(() => localStorage.setItem('arecipe-session', '1'));
   await page.goto('/cookbook.html');
-  await expect(page).toHaveURL(/index\.html$/);
-  await expect.poll(async () => (await counted(page))['page_browse']).toBe(1);
+  await expect(page).toHaveURL(/signin\.html$/, { timeout: 15_000 });
+  await expect.poll(async () => (await counted(page))['page_signin']).toBe(1);
   expect((await counted(page))['page_cookbook']).toBeUndefined();
 });
 

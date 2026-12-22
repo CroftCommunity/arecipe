@@ -7,12 +7,13 @@ import { describe, expect, it } from 'vitest';
 import type { CachedRecipe } from '../../../src/recipes/cache.js';
 import {
   applySeasonBoost,
+  inSeasonOptions,
   isInSeason,
-  matchProduce,
+  matchesSeasonPick,
+  matchProduceLine,
   rankWithSeason,
   seasonBoost,
 } from '../../../src/seasonality/season.js';
-import { parseIngredient } from '../../../src/recipes/shopping-list.js';
 
 const cached = (over: { uri?: string; ingredients?: string[] } = {}): CachedRecipe => ({
   uri: over.uri ?? `at://did:plc:x/exchange.recipe.recipe/${over.uri ?? 'r'}`,
@@ -46,23 +47,93 @@ describe('seasonBoost', () => {
   });
 
   it('is positive for a recipe with a matching in-season ingredient', () => {
-    // Bare produce name (qty stripped, plural folded) matches the curated
-    // alias. A descriptor like "ripe tomatoes" deliberately would NOT match —
-    // parseIngredient keeps descriptors and matching is exact (B-D3).
     const value = cached({ ingredients: ['2 tomatoes', '1 tsp salt'] }).value;
     expect(seasonBoost(value, 7, 'northern-temperate')).toBeGreaterThan(0);
   });
 });
 
-describe('matchProduce (curated-alias only — B-D3)', () => {
-  it('hits a curated alias but misses a near-miss string that is not an alias', () => {
-    // Curated alias — plural folds to the same normalized name.
-    expect(matchProduce(parseIngredient('cherry tomatoes').name)).toBe('tomato');
-    expect(matchProduce(parseIngredient('2 tomatoes').name)).toBe('tomato');
-    // Near-miss: contains "tomato" as a substring but is NOT a curated alias.
-    // A fuzzy/substring matcher would wrongly return 'tomato' here.
-    expect(matchProduce(parseIngredient('sun-dried tomato paste').name)).toBeNull();
-    expect(matchProduce('tomatoey')).toBeNull();
+describe('matchProduceLine (curated aliases, read through the ingredient resolver)', () => {
+  it('finds the produce in a line the way a cook writes it: quantity, prep and quality words', () => {
+    // Measured 2026-12-22 on the live corpus: matching the bare parsed name tagged
+    // 37 of 4,113 recipes for December, because none of these lines matched.
+    expect(matchProduceLine('2 leeks, chopped')).toEqual(['leek']);
+    expect(matchProduceLine('2 ripe tomatoes')).toEqual(['tomato']);
+    expect(matchProduceLine('1 leek, white part chopped')).toEqual(['leek']);
+    expect(matchProduceLine('½ lemon, juiced')).toEqual(['lemon']);
+    expect(matchProduceLine('cherry tomatoes')).toEqual(['tomato']);
+  });
+
+  it('finds each produce named in an "or" line', () => {
+    expect(matchProduceLine('2 cups diced pumpkin or squash').sort()).toEqual(['pumpkin', 'squash']);
+  });
+
+  it('finds produce the ingredient vocabulary does not know, by its head phrase', () => {
+    expect(matchProduceLine('500 g brussels sprouts, halved')).toEqual(['brussels-sprout']);
+  });
+
+  it('does not match a different ingredient that only contains a produce word', () => {
+    expect(matchProduceLine('sun-dried tomato paste')).toEqual([]);
+    expect(matchProduceLine('2 tbsp lemon juice')).toEqual([]);
+    expect(matchProduceLine('1 cup bean sprouts')).toEqual([]);
+    expect(matchProduceLine('2 cups flour')).toEqual([]);
+  });
+
+  it('reads a coloured pepper as a bell pepper, and a bare "pepper" as the spice', () => {
+    expect(matchProduceLine('1 red pepper, diced')).toEqual(['bell-pepper']);
+    expect(matchProduceLine('1 green bell pepper')).toEqual(['bell-pepper']);
+    expect(matchProduceLine('salt and pepper')).toEqual([]);
+    expect(matchProduceLine('1 tsp black pepper')).toEqual([]);
+  });
+
+  it('keeps a variety alias narrow: a french bean is a green bean, a kidney bean is not', () => {
+    expect(matchProduceLine('200 g french beans')).toEqual(['green-bean']);
+    expect(matchProduceLine('1 can kidney beans')).toEqual([]);
+  });
+});
+
+describe('inSeasonOptions — what the "In season" dropdown offers', () => {
+  const july = { month: 7, region: 'northern-temperate' as const };
+
+  it('lists each in-season produce found in the recipes once, sorted by its label', () => {
+    const entries = [
+      cached({ uri: 'a', ingredients: ['2 tomatoes', '1 cucumber, sliced'] }),
+      cached({ uri: 'b', ingredients: ['3 ripe tomatoes', '1 lemon'] }), // lemon: not July
+      cached({ uri: 'c', ingredients: ['2 cups flour'] }),
+    ];
+    expect(inSeasonOptions(entries, july)).toEqual([
+      { id: 'cucumber', label: 'Cucumber' },
+      { id: 'tomato', label: 'Tomatoes' },
+    ]);
+  });
+
+  it('is empty when nothing in the recipes is in season', () => {
+    expect(inSeasonOptions([cached({ ingredients: ['2 cups flour'] })], july)).toEqual([]);
+  });
+});
+
+describe('matchesSeasonPick — filtering by a picked in-season item', () => {
+  const july = { month: 7, region: 'northern-temperate' as const };
+  const salad = cached({ ingredients: ['2 tomatoes', '1 cucumber'] }).value;
+  const soup = cached({ ingredients: ['4 tomatoes'] }).value;
+  const pancakes = cached({ ingredients: ['2 cups flour'] }).value;
+
+  it('with nothing picked, every recipe passes', () => {
+    expect(matchesSeasonPick(pancakes, [], july)).toBe(true);
+  });
+
+  it('keeps only recipes that use a picked item', () => {
+    expect(matchesSeasonPick(salad, ['cucumber'], july)).toBe(true);
+    expect(matchesSeasonPick(soup, ['cucumber'], july)).toBe(false);
+    expect(matchesSeasonPick(pancakes, ['cucumber'], july)).toBe(false);
+  });
+
+  it('two picks widen the result: a recipe with either one passes', () => {
+    expect(matchesSeasonPick(soup, ['cucumber', 'tomato'], july)).toBe(true);
+  });
+
+  it('a pick that is not in season this month matches nothing', () => {
+    const tart = cached({ ingredients: ['2 lemons'] }).value;
+    expect(matchesSeasonPick(tart, ['lemon'], july)).toBe(false);
   });
 });
 

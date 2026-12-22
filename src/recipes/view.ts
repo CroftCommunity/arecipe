@@ -513,27 +513,6 @@ const renderCard = (entry: CachedRecipe, options: RenderOptions): HTMLElement =>
   return card;
 };
 
-/** Seasonality (Feature B): the optional "In season now" strip — a compact,
- *  additive row naming the produce that is in season right now among the shown
- *  recipes. It surfaces what's good (B0), never duplicating or reordering the
- *  cards below. Returns null when nothing is in season (so it takes no space). */
-export const renderInSeasonStrip = (produceNames: string[]): HTMLElement | null => {
-  const cap = 12;
-  const picks = produceNames.slice(0, cap);
-  if (picks.length === 0) return null;
-  const strip = el('section', 'in-season-strip');
-  strip.dataset['testid'] = 'in-season-strip';
-  strip.append(el('span', 'in-season-strip-label', 'In season now'));
-  const row = el('div', 'in-season-strip-row');
-  for (const name of picks) {
-    const chip = el('span', 'in-season-chip', name);
-    chip.dataset['testid'] = 'in-season-chip';
-    row.append(chip);
-  }
-  strip.append(row);
-  return strip;
-};
-
 /** Render cached recipes as a grid of link cards (each opens its own page). */
 export const renderRecipeList = (
   entries: CachedRecipe[],
@@ -855,15 +834,15 @@ export const renderFacetDropdown = (opts: {
  */
 export const renderFacetGroup = (opts: {
   dimension: FacetDimension;
-  label: string;
+  label?: string;
   available: readonly string[];
   selected: readonly string[];
 }): HTMLElement | null => {
   if (opts.available.length === 0) return null;
   const group = el('div', 'facet-group');
   group.dataset['dimension'] = opts.dimension;
-  const heading = el('p', 'facet-group-label', opts.label);
-  group.append(heading);
+  // No label when the group is the whole of its own dropdown (Cuisine ▾).
+  if (opts.label !== undefined) group.append(el('p', 'facet-group-label', opts.label));
   for (const value of opts.available) {
     const option = el('label', 'facet-dd-option');
     const box = document.createElement('input');
