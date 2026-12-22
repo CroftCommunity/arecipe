@@ -1590,6 +1590,10 @@ button.month-cell--filled {
   padding: var(--s-2) var(--s-3);
   margin-bottom: var(--s-3);
 }
+/* A class-level `display` would otherwise defeat the `hidden` attribute. */
+.recovery-notice[hidden] {
+  display: none;
+}
 .recovery-notice-text {
   font-size: var(--t-caption);
 }
@@ -3794,6 +3798,10 @@ details.calendar-publish > summary {
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
+}
+/* A class-level `display` would otherwise defeat the `hidden` attribute. */
+.timer-list[hidden] {
+  display: none;
 }
 .timer-empty {
   /* 0.68: dimmed --ink over --tile clears AA 4.5:1 (a11y.spec.ts). */
