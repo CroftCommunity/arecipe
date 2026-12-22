@@ -49,12 +49,14 @@
     "breadcrumb": [
       "User guide"
     ],
-    "text": "Two kinds of narrowing, deliberately separate. The Filters ▾ popover holds the in-the-moment kind: photos only, meal (breakfast, dinner…), cuisine. The count stays honest while you filter — “2 of 4 recipes” means two shown, four on the shelf — and one reset tap brings everything back. The Filters popover: the count outside stays honest — “2/4”. The standing kind lives in the Taste section of your Account page and applies everywhere, signed in or out. “Only show me” is your dietary line — vegetarian, vegan, gluten-free, dairy-free, low-carb — and “Never show me” is for the meals and cuisines you simply don’t want. Recipes that fall outside them are quietly hidden app-wide — Browse, the meal planner’s palette, all of it — not flagged or badged. The counts and filter options reflect what’s left, so the app never dangles a filter that could only come up empty.",
+    "text": "Two kinds of narrowing, deliberately separate. The Filters ▾ popover holds the in-the-moment kind: photos only and meal (breakfast, dinner…). Cuisine ▾ beside it lists the cuisines, and In season ▾ lists what is in season right now among the recipes — tick one to see only the recipes that use it. Browse opens on photos only; untick it to see every recipe (signed in, that choice is remembered). The count stays honest while you filter — “2 of 4 recipes” means two shown, four on the shelf — and one reset tap brings everything back. The Filters popover: the count outside stays honest — “2/4”. The standing kind lives in the Taste section of your Account page and applies everywhere, signed in or out. “Only show me” is your dietary line — vegetarian, vegan, gluten-free, dairy-free, low-carb — and “Never show me” is for the meals and cuisines you simply don’t want. Recipes that fall outside them are quietly hidden app-wide — Browse, the meal planner’s palette, all of it — not flagged or badged. The counts and filter options reflect what’s left, so the app never dangles a filter that could only come up empty.",
     "phrasings": [
       "how do I filter recipes by cuisine",
       "how do I set my dietary preferences",
       "how do I hide meals I do not eat",
-      "how do I show only recipes with photos"
+      "how do I show only recipes with photos",
+      "how do I see recipes without photos",
+      "how do I find recipes with what is in season"
     ]
   },
   {

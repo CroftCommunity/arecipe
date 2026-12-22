@@ -669,6 +669,17 @@ a {
   opacity: 0.8;
 }
 
+/* Signed-out page of a signed-in tab (Cookbook, Menu): the Sign in button,
+   then the way onward that needs no account. */
+.signed-out-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  margin-bottom: 0;
+}
+
 /* Browse toolbar: transient controls (view mode, photos-only, facet
    dropdowns) live on the left as later phases add them; the count block is
    pushed to the right edge. */
@@ -886,7 +897,8 @@ a {
   border-color: var(--enamel);
   color: var(--enamel);
 }
-.sort-panel {
+.sort-panel,
+.facet-dd-panel--end {
   right: 0;
   left: auto;
 }
@@ -3883,37 +3895,6 @@ details.calendar-publish > summary {
   color: var(--card);
   background: var(--enamel);
   line-height: 1.6;
-}
-.in-season-strip {
-  margin: 0 0 var(--s-4);
-  padding: var(--s-3);
-  border: var(--stroke) solid var(--enamel);
-  border-radius: var(--r-m);
-  background: var(--card);
-}
-.in-season-strip-label {
-  display: block;
-  font-weight: 700;
-  color: var(--enamel);
-  margin-bottom: var(--s-2);
-}
-.in-season-strip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-}
-.in-season-chip {
-  display: inline-block;
-  padding: var(--s-1) var(--s-3);
-  border-radius: var(--r-l);
-  border: var(--stroke) solid var(--line);
-  background: var(--bg, transparent);
-  color: var(--ink);
-  text-decoration: none;
-  font-size: var(--t-caption);
-}
-.in-season-chip:hover {
-  border-color: var(--enamel);
 }
 .seasonality-region-row {
   flex-wrap: wrap;
