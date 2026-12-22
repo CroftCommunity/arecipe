@@ -4,8 +4,9 @@
 // published site's branch (plain keys, the receiver) is proven by unit tests of
 // src/tally/app.ts and by one supervised visit after a deploy, never here.
 import { expect, test, type Page } from '@playwright/test';
+import { DAILY_NAMES, LINUX_CHROME, LISBON } from './helpers/usage-agent.js';
 
-test.use({ timezoneId: 'Europe/Lisbon' });
+test.use({ timezoneId: LISBON, userAgent: LINUX_CHROME });
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -26,7 +27,10 @@ test('opening a recipe adds one to the recipe counter, and nothing names the rec
   await page.goto('/recipe.html?u=at%3A%2F%2Fdid%3Aplc%3Aexample%2Fapp.arecipe.recipe%2F3kabc&by=alice.example');
   await expect.poll(async () => (await counted(page))['page_recipe']).toBe(1);
   const counts = await counted(page);
-  expect(counts['active_day__europe']).toBe(1);
+  // The first count of the day also counts one name of each once-a-day kind, and nothing
+  // of the kind arecipe no longer declares.
+  expect(Object.keys(counts).filter((name) => name.startsWith('active_'))).toEqual([...DAILY_NAMES]);
+  for (const name of DAILY_NAMES) expect(counts[name], name).toBe(1);
   // Only this build's own storage name, never the published site's keys.
   expect((await tallyKeys(page)).filter((key) => !key.startsWith('tally:arecipe:local:'))).toEqual([]);
   const everything = await page.evaluate(() =>
@@ -37,6 +41,8 @@ test('opening a recipe adds one to the recipe counter, and nothing names the rec
   );
   expect(everything).toContain('/recipe.html');
   expect(everything).not.toMatch(/did%3A|did:plc|alice|3kabc/);
+  // Nor the time zone, nor what the browser calls itself: only the five words.
+  expect(everything).not.toMatch(/Lisbon|Mozilla|AppleWebKit|X11/);
 });
 
 test('every screen counts itself once when opened', async ({ page }) => {

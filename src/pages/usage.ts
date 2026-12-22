@@ -2,7 +2,8 @@
 // this device, the exact next report, what each counter means, and the switch that turns
 // sharing off. The panel is the shared library's (`renderPanel` from croft-pwa/tally): it
 // shows all of what usage counting holds, so this page adds only the title, a short
-// introduction, arecipe's look, and where this build's reports go.
+// introduction, whose promises these are, how the once-a-day words are made, arecipe's
+// look, and where this build's reports go.
 
 import { renderPanel } from 'croft-pwa/tally';
 import { mountBuildStamp } from '../build-stamp.js';
@@ -38,6 +39,16 @@ const main = (): void => {
         'Sharing is on unless you turn it off here.',
     ),
   );
+  // Whose promises these are (owner's words, 2026-12-22): every sentence on this page is
+  // about the usage receiver, not the host that serves the site.
+  const scope = el(
+    'p',
+    undefined,
+    'This page is about what the usage receiver gets and keeps. The host that serves these ' +
+      'pages is separate, and sees what any web host sees.',
+  );
+  scope.dataset['testid'] = 'usage-scope';
+  content.append(scope);
 
   // Counted before the panel is drawn, so this visit is in what the panel shows.
   pageView('page_usage');
@@ -59,7 +70,15 @@ const main = (): void => {
       note: 'muted',
     },
   });
-  content.append(panel.element);
+  // How the once-a-day words (place, browser, engine, system, device) are made. Owner's words.
+  const words = el(
+    'p',
+    undefined,
+    'Each of these is worked out on this device and reaches the usage receiver as a single ' +
+      "word. The receiver never reads or stores the time zone or the browser's full description.",
+  );
+  words.dataset['testid'] = 'usage-words';
+  content.append(panel.element, words);
 
   mountShell(app, content);
   void mountBuildStamp(app);

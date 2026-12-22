@@ -3,8 +3,9 @@
 // off. The roadmap's wiring test: open a recipe, go Settings → Usage data, and find the
 // recipe counter at 1 with its plain-language line and in the next-report preview.
 import { expect, test, type Page } from '@playwright/test';
+import { DAILY_NAMES, DAILY_SENTENCES, LINUX_CHROME, LISBON } from './helpers/usage-agent.js';
 
-test.use({ timezoneId: 'Europe/Lisbon' });
+test.use({ timezoneId: LISBON, userAgent: LINUX_CHROME });
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 const part = (page: Page, name: string) => page.locator(`[data-tally="${name}"]`);
@@ -57,9 +58,107 @@ test('the page says where this build’s reports go: nowhere, on a local build',
 
 test('every declared counter is listed with its description', async ({ page }) => {
   await page.goto('/usage.html');
-  await expect(page.locator('[data-tally^="registry:"]')).toHaveCount(43);
+  await expect(page.locator('[data-tally^="registry:"]')).toHaveCount(47);
   await expect(part(page, 'registry:feature_search')).toContainText('not what was typed');
-  await expect(part(page, 'registry:active_day')).toContainText('six broad regions');
+  // The six-region counter is no longer declared, and nothing on the page speaks of it.
+  await expect(part(page, 'registry:active_day')).toHaveCount(0);
+  await expect(page.locator('.panel')).not.toContainText('six broad regions');
+});
+
+test('the five once-a-day counters are listed, each with its approved sentence and one full stop', async ({ page }) => {
+  await page.goto('/usage.html');
+  const kinds: Record<string, string> = {
+    active_place: 'place',
+    active_browser: 'browser',
+    active_engine: 'engine',
+    active_system: 'system',
+    active_device: 'device',
+  };
+  expect(Object.keys(DAILY_SENTENCES)).toEqual(Object.keys(kinds));
+  for (const [name, sentence] of Object.entries(DAILY_SENTENCES)) {
+    await expect(part(page, `registry:${name}`), name).toHaveText(`${name} — ${sentence} ${kinds[name]} · expires 2027-12-31`);
+  }
+});
+
+test('the page says whose promises these are, and how the once-a-day words are made', async ({ page }) => {
+  await page.goto('/usage.html');
+  const scope = page.getByTestId('usage-scope');
+  await expect(scope).toHaveText(
+    'This page is about what the usage receiver gets and keeps. The host that serves these pages is separate, and sees what any web host sees.',
+  );
+  const words = page.getByTestId('usage-words');
+  await expect(words).toHaveText(
+    "Each of these is worked out on this device and reaches the usage receiver as a single word. The receiver never reads or stores the time zone or the browser's full description.",
+  );
+  // Where they sit: the first after the introduction and above the panel, the second
+  // directly after the panel.
+  const order = await page.locator('section.panel').evaluate((section) =>
+    [...section.children].map((child) =>
+      child instanceof HTMLElement ? (child.dataset['testid'] ?? (child.classList.contains('tally-panel') ? 'the-panel' : child.tagName.toLowerCase())) : '',
+    ),
+  );
+  expect(order).toEqual(['usage-title', 'p', 'usage-scope', 'the-panel', 'usage-words']);
+});
+
+test('a first visit’s report carries one name of each once-a-day kind, and no six-region name', async ({ page }) => {
+  await page.goto('/usage.html');
+  const report = JSON.parse(await part(page, 'next-report').innerText()) as { period: string; counts: Record<string, number> }[];
+  expect(report).toHaveLength(1);
+  expect(report[0]?.period).toBe(today());
+  // Exactly this visit and the five words: the page, then one of each kind.
+  expect(report[0]?.counts).toEqual({ page_usage: 1, ...Object.fromEntries(DAILY_NAMES.map((name) => [name, 1])) });
+  expect(Object.keys(report[0]?.counts ?? {}).filter((name) => name.startsWith('active_day'))).toEqual([]);
+  // Neither the time zone nor the browser's description is anywhere in what is stored.
+  const stored = await page.evaluate(() =>
+    [...Object.entries(localStorage), ...Object.entries(sessionStorage)]
+      .filter(([key]) => key.startsWith('tally:'))
+      .map(([, value]) => value)
+      .join('\n'),
+  );
+  expect(stored).not.toMatch(/Lisbon|Europe\/|Mozilla|AppleWebKit|X11|x86_64|131/);
+});
+
+test('a count of the six-region kind made before the change is still shown, and still goes out in its day’s report', async ({ page }) => {
+  // A device that last ran the earlier build yesterday and has not sent since. The receiver
+  // accepts the old name for 35 days after the change.
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await page.addInitScript((day) => {
+    if (localStorage.getItem('tally:arecipe:local:counts') !== null) return;
+    localStorage.setItem(
+      'tally:arecipe:local:counts',
+      JSON.stringify({ v: 1, periods: { [day]: { counted: { page_browse: 1, active_day__americas: 1 }, local: {} } }, events: [] }),
+    );
+    localStorage.setItem('tally:arecipe:local:day', day);
+  }, yesterday);
+  await page.goto('/usage.html');
+
+  await expect(part(page, `count:${yesterday}:active_day__americas`)).toHaveText(/^active_day__americas\s+waiting 1$/);
+  const report = JSON.parse(await part(page, 'next-report').innerText()) as { period: string; counts: Record<string, number> }[];
+  const byDay = Object.fromEntries(report.map((r) => [r.period, r.counts]));
+  expect(byDay[yesterday]).toEqual({ page_browse: 1, active_day__americas: 1 });
+  // Today is a new day: the five words, and no six-region name.
+  expect(byDay[today()]).toEqual({ page_usage: 1, ...Object.fromEntries(DAILY_NAMES.map((name) => [name, 1])) });
+
+  // The page sends what is due as it loads (here, to the console). Yesterday's report went
+  // out with the old name in it.
+  const sentYesterday = (): Promise<Record<string, number>> =>
+    page.evaluate((day) => {
+      const sends = JSON.parse(localStorage.getItem('tally:arecipe:local:sends') ?? '{}') as { periods?: Record<string, { sent: Record<string, number> }> };
+      return sends.periods?.[day]?.sent ?? {};
+    }, yesterday);
+  await expect.poll(sentYesterday).toEqual({ page_browse: 1, active_day__americas: 1 });
+  await page.reload();
+  await expect(part(page, `count:${yesterday}:active_day__americas`)).toHaveText(/^active_day__americas\s+logged 1$/);
+});
+
+test('Settings → About speaks of what the usage receiver gets', async ({ page }) => {
+  await page.goto('/settings.html');
+  const about = page.getByTestId('about');
+  await expect(about).toContainText(
+    'The usage receiver gets anonymous counts and nothing that names you; all of it is shown under Usage data.',
+  );
+  await expect(about).toContainText('arecipe keeps no accounts and no recipes of its own:');
+  await expect(about).not.toContainText('sends nothing about you');
 });
 
 test('turning sharing off is stored, shown, survives a reload, and marks what was counted as not to be sent', async ({ page }) => {

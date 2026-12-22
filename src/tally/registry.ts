@@ -10,7 +10,8 @@
 // A NEW NAME HERE goes to the receiver's copy first (croft-stack
 // tally/deploy/registries/arecipe.json), converged before this app deploys with it: the
 // receiver drops a name it does not know. The list was accepted by the owner on 2026-12-07
-// (plans/2026-12-04-plan-usage-counts.md, Q1).
+// (plans/2026-12-04-plan-usage-counts.md, Q1); the five once-a-day counters replaced the
+// six-region one on 2026-12-22.
 import type { TallyRegistry } from 'croft-pwa/tally';
 
 const UNTIL = '2027-12-31';
@@ -64,7 +65,16 @@ export const REGISTRY = {
     time_mine_load: { type: 'timing', expires: UNTIL, disclosure: `How long your drafts took to appear in Alchemy, ${BUCKETS}` },
 
     // ── once a day ───────────────────────────────────────────────────────────
-    active_day: { type: 'region', expires: UNTIL, disclosure: 'That arecipe was used on a day, with one of six broad regions (such as Europe) taken from this device’s time zone' },
+    // Counted by the library on the first use of a UTC day, one word each (croft-pwa
+    // docs/TALLY-CONTRACT.md § 2). The words are the owner's, approved 2026-12-22 (croft-pwa
+    // plans/2026-12-21-plan-tally-places-and-agents.md); the panel adds each line's full
+    // stop. `active_day` (six regions) was declared here until then: the receiver's copy
+    // keeps it for 35 days more, for counts a device made before and has not sent.
+    active_place: { type: 'place', expires: UNTIL, disclosure: "That the app was used on a given day, and in which of seventeen parts of the world, taken from this device's time zone setting (never from its address)" },
+    active_browser: { type: 'browser', expires: UNTIL, disclosure: 'That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version' },
+    active_engine: { type: 'engine', expires: UNTIL, disclosure: 'That the app was used on a given day, and on which browser engine (Chromium, WebKit, Gecko or another), with no version' },
+    active_system: { type: 'system', expires: UNTIL, disclosure: 'That the app was used on a given day, and on which kind of system (Android, iOS, Windows, macOS, Linux or another), with no version' },
+    active_device: { type: 'device', expires: UNTIL, disclosure: 'That the app was used on a given day, and whether on a phone, a tablet or a desktop' },
 
     // ── from one screen to the next ──────────────────────────────────────────
     nav_browse__to__recipe: { type: 'move', expires: UNTIL, disclosure: 'That someone went from Browse to a recipe' },

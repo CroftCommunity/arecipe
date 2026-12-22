@@ -227,6 +227,19 @@ From `plans/2026-12-04-plan-usage-counts.md` (phases 2–6 built 2026-12-07; sen
 - [ ] **The data wipe keeping "sharing off" has no end-to-end test.** The danger zone
       mounts only with a real session; the behaviour is unit-tested with the library's own
       sharing object (`tests/unit/account/wipe.spec.ts`).
+- [ ] **The five once-a-day counters are built and not yet observed on the published site**
+      (2026-12-22; `active_place`, `active_browser`, `active_engine`, `active_system`,
+      `active_device` in place of `active_day`). Merging deploys, so the merge waits for the
+      receiver to be converged with arecipe's new registry (croft-stack, croft-pwa
+      `plans/2026-12-21-plan-tally-places-and-agents.md` steps 4 and 6). Then one supervised
+      visit: the five names arrive and nothing is dropped.
+- [ ] **`active_day` leaves the receiver's copy of the registry 35 days after this deploys.**
+      Until then a device may still send a count it made before the change. The dated step
+      is croft-stack's; nothing in this repo declares the name any more.
+- [ ] **The Settings → About sentence and the user guide's added sentence are drafts** for
+      the owner to read in the PR (the page sentences and the five counter lines are the
+      owner's own words). The guide also still says the totals have "nothing in them about
+      you"; they now carry one word about the device's type.
 - [ ] **The gate cannot run the published-site branch** (plain storage keys, a receiver):
       the suite runs on loopback. It is covered by unit tests of `src/tally/app.ts` and, in
       phase 7, by one supervised visit.

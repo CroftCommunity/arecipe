@@ -6,8 +6,9 @@
 // the `local` name and nothing is sent anywhere.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { ANDROID_FIREFOX, ANDROID_FIREFOX_NAMES, DAILY_NAMES, LINUX_CHROME, LISBON } from './helpers/usage-agent.js';
 
-test.use({ timezoneId: 'Europe/Lisbon' });
+test.use({ timezoneId: LISBON, userAgent: LINUX_CHROME });
 
 const today = (): string => new Date().toISOString().slice(0, 10);
 
@@ -203,13 +204,36 @@ test.describe('timings', () => {
   });
 });
 
-test('the region is counted once in a day, however many screens are opened', async ({ page }) => {
-  await page.goto('/reference.html');
-  await page.goto('/changelog.html');
-  await page.goto('/timers.html');
-  await expect.poll(() => of(page, 'page_timers')).toBe(1);
-  expect(await of(page, 'active_day__europe')).toBe(1);
-  expect(Object.keys(await counted(page)).filter((name) => name.startsWith('active_day__'))).toEqual(['active_day__europe']);
+test.describe('once a day', () => {
+  const daily = async (page: Page): Promise<Record<string, number>> =>
+    Object.fromEntries(Object.entries(await counted(page)).filter(([name]) => name.startsWith('active_')));
+
+  test('one name of each of the five kinds is counted once in a day, however many screens are opened', async ({ page }) => {
+    await page.goto('/reference.html');
+    await page.goto('/changelog.html');
+    await page.goto('/timers.html');
+    await expect.poll(() => of(page, 'page_timers')).toBe(1);
+    expect(await daily(page)).toEqual(Object.fromEntries(DAILY_NAMES.map((name) => [name, 1])));
+  });
+
+  test.describe('in a browser that calls itself Firefox on an Android phone', () => {
+    test.use({ userAgent: ANDROID_FIREFOX });
+    test('the words are that browser’s', async ({ page }) => {
+      await page.goto('/reference.html');
+      await expect.poll(() => of(page, 'page_reference')).toBe(1);
+      expect(await daily(page)).toEqual(Object.fromEntries(ANDROID_FIREFOX_NAMES.map((name) => [name, 1])));
+    });
+  });
+
+  test.describe('with the device’s time zone set to Tokyo', () => {
+    // Japan is in the United Nations' Eastern Asia.
+    test.use({ timezoneId: 'Asia/Tokyo' });
+    test('the place is the one that zone’s country is in', async ({ page }) => {
+      await page.goto('/reference.html');
+      await expect.poll(() => of(page, 'page_reference')).toBe(1);
+      expect(Object.keys(await daily(page)).filter((name) => name.startsWith('active_place__'))).toEqual(['active_place__eastern_asia']);
+    });
+  });
 });
 
 test.describe('moves', () => {

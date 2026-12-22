@@ -2,7 +2,7 @@
 // where a build keeps its counts and where its reports go, decided by where the page is
 // running; what a page view records; and what never gets into a counter, a stored event or
 // a log line.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Report, StoragePort } from 'croft-pwa/tally';
 import { createUsage, pageView, placementFor, shown, used, usedOnce, type UsageWindow } from '../../../src/tally/app.js';
 
@@ -38,7 +38,40 @@ interface Rig {
   readonly lines: { level: string; component: string; message: string; data?: Record<string, unknown> }[];
   readonly written: Report[];
   elapsed: number;
+  /** The clock, which a test may move. */
+  clock: number;
+  /** What the browser says of itself, which a test may change. */
+  agent: { userAgent: string; maxTouchPoints: number };
 }
+
+// Real descriptions, and the words the contract's rule tables give for each (croft-pwa
+// docs/TALLY-CONTRACT.md § 2), worked out by hand and not by calling the library.
+//
+// Chrome on a Pixel: no `Edg`, no other-browser mark, no `Firefox/`, then `Chrome/` → chrome.
+// `Android` → android. Not iOS, no `Gecko/` (only "like Gecko"), `Chrome/` → chromium.
+// `Android` and `Mobile` → phone.
+const PIXEL_CHROME = {
+  userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  maxTouchPoints: 5,
+};
+// Safari as an iPad and a Mac both write it: `Safari/` with `Version/` → safari. With more
+// than one touch point `Macintosh` is an iPad → ios, so webkit, and a tablet. With none it
+// is a Mac → macos, `AppleWebKit/` → webkit, and a desktop.
+const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15';
+// Firefox on Windows: `Firefox/` → firefox; `Windows` → windows; `Gecko/` and `Firefox/` →
+// gecko; none of the phone or tablet marks → desktop.
+const WINDOWS_FIREFOX = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0';
+
+/** What the first count of a day adds for the Pixel, with the time zone America/Chicago (the United States: Northern America). */
+const DAILY = {
+  active_place__northern_america: 1,
+  active_browser__chrome: 1,
+  active_engine__chromium: 1,
+  active_system__android: 1,
+  active_device__phone: 1,
+};
+const NOON = Date.UTC(2026, 11, 22, 12);
+const DAY = 24 * 60 * 60 * 1000;
 
 /** A page of the app at `href`, reached from `referrer`, sharing the given storages. */
 function page(href: string, referrer = '', shared?: Pick<Rig, 'local' | 'session'>): Rig {
@@ -51,6 +84,8 @@ function page(href: string, referrer = '', shared?: Pick<Rig, 'local' | 'session
     lines: [],
     written: [],
     elapsed: 0,
+    clock: NOON,
+    agent: PIXEL_CHROME,
     win: {
       location: { origin: url.origin, hostname: url.hostname, pathname: url.pathname, href: url.href },
       document: { referrer, visibilityState: 'visible', readyState: 'complete', addEventListener: () => undefined },
@@ -74,8 +109,9 @@ const usage = (rig: Rig, endpoint = '') =>
       warn: (component, message, data) => rig.lines.push({ level: 'warn', component, message, ...(data ? { data } : {}) }),
       error: (component, message, data) => rig.lines.push({ level: 'error', component, message, ...(data ? { data } : {}) }),
     },
-    now: () => Date.UTC(2026, 11, 7, 12),
+    now: () => rig.clock,
     timeZone: () => 'America/Chicago',
+    agent: () => rig.agent,
     write: (_line, report) => rig.written.push(report),
   });
 
@@ -86,7 +122,7 @@ describe('a page view', () => {
     const rig = page('https://arecipe.app/recipe.html?u=at%3A%2F%2Fdid%3Aplc%3Aabc%2Fapp.arecipe.recipe%2F3k');
     const u = usage(rig, RECEIVER);
     u.pageView('page_recipe');
-    expect(waiting(u)).toEqual({ page_recipe: 1, active_day__americas: 1 });
+    expect(waiting(u)).toEqual({ page_recipe: 1, ...DAILY });
     expect([...rig.local.data.keys()].sort()).toEqual(['tally:arecipe:counts', 'tally:arecipe:day']);
     expect([...rig.session.data.keys()]).toEqual(['tally:arecipe:previous']);
     expect(u.destination.label).toBe('tally.croft.ing');
@@ -124,7 +160,104 @@ describe('a page view', () => {
     const stored = [...rig.local.data.values(), ...rig.session.data.values()].join('\n');
     expect(stored).toContain('/recipe.html');
     expect(stored).not.toMatch(/did|plc|alice|at%3A|\?/);
-    expect(u.tally.view().events.map((e) => e.page)).toEqual(['/recipe.html', '/recipe.html']);
+    // The page view and the five once-a-day counts, each labelled with the path alone.
+    expect(u.tally.view().events.map((e) => e.page)).toEqual(Array.from({ length: 6 }, () => '/recipe.html'));
+  });
+});
+
+const daily = (counts: Record<string, number>): Record<string, number> =>
+  Object.fromEntries(Object.entries(counts).filter(([name]) => name.startsWith('active_')));
+
+describe('the once-a-day counters', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('the first page view of a day counts one name of each of the five kinds, and the six-region name not at all', () => {
+    const u = usage(page('https://arecipe.app/index.html'), RECEIVER);
+    u.pageView('page_browse');
+    expect(daily(waiting(u))).toEqual(DAILY);
+    expect(Object.keys(waiting(u)).filter((name) => name.startsWith('active_day'))).toEqual([]);
+  });
+
+  it('nothing more is counted for them that day, on this page or the next, and once more the day after', () => {
+    const browse = page('https://arecipe.app/index.html');
+    const first = usage(browse);
+    first.pageView('page_browse');
+    first.used('feature_share');
+    browse.clock = NOON + 11 * 60 * 60 * 1000 + 59 * 60 * 1000; // 23:59 UTC, the same day
+    const recipe = page('https://arecipe.app/recipe.html', 'https://arecipe.app/index.html', browse);
+    recipe.clock = browse.clock;
+    const second = usage(recipe);
+    second.pageView('page_recipe');
+    expect(daily(waiting(second))).toEqual(DAILY);
+
+    recipe.clock = NOON + DAY;
+    second.used('feature_share');
+    const periods = second.tally.view().periods;
+    expect(periods.map((p) => p.period).sort()).toEqual(['2026-12-22', '2026-12-23']);
+    for (const period of periods) expect(daily(period.waiting), period.period).toEqual(DAILY);
+  });
+
+  it.each([
+    ['an iPad, which calls itself a Macintosh', { userAgent: MAC_SAFARI, maxTouchPoints: 5 }, ['safari', 'webkit', 'ios', 'tablet']],
+    ['a Mac', { userAgent: MAC_SAFARI, maxTouchPoints: 0 }, ['safari', 'webkit', 'macos', 'desktop']],
+    ['Firefox on Windows', { userAgent: WINDOWS_FIREFOX, maxTouchPoints: 0 }, ['firefox', 'gecko', 'windows', 'desktop']],
+  ] as const)('the words are those of the browser it is given: %s', (_what, agent, [browser, engine, system, device]) => {
+    const rig = page('https://arecipe.app/index.html');
+    rig.agent = agent;
+    const u = usage(rig);
+    u.pageView('page_browse');
+    expect(daily(waiting(u))).toEqual({
+      active_place__northern_america: 1,
+      [`active_browser__${browser}`]: 1,
+      [`active_engine__${engine}`]: 1,
+      [`active_system__${system}`]: 1,
+      [`active_device__${device}`]: 1,
+    });
+  });
+
+  it('nothing of the description is kept: only the five words are stored', () => {
+    const rig = page('https://arecipe.app/index.html');
+    const u = usage(rig, RECEIVER);
+    u.pageView('page_browse');
+    const stored = [...rig.local.data.values(), ...rig.session.data.values()].join('\n');
+    expect(stored).not.toMatch(/Mozilla|Pixel|AppleWebKit|537|131|Chicago|America\//);
+    expect(JSON.stringify(rig.lines)).not.toMatch(/Mozilla|Pixel|AppleWebKit|Chicago/);
+  });
+
+  it('the published site’s report carries them to the receiver', async () => {
+    const posted: { url: string; body: string }[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
+      posted.push({ url: String(url), body: init.body });
+      return new Response(null, { status: 204 });
+    });
+    const rig = page('https://arecipe.app/index.html');
+    const u = usage(rig, RECEIVER);
+    u.pageView('page_browse');
+    await u.tally.flushNow();
+    expect(posted.map((p) => p.url)).toEqual([RECEIVER]);
+    const report = JSON.parse(posted[0]?.body ?? '{}') as Report;
+    expect(report.counts).toEqual({ page_browse: 1, ...DAILY });
+    expect(rig.written).toEqual([]);
+  });
+
+  it.each([
+    ['a PR preview', 'https://arecipe.app/pr-preview/pr-121/index.html', 'tally:arecipe:preview:counts'],
+    ['a local build', 'http://localhost:4173/index.html', 'tally:arecipe:local:counts'],
+  ])('%s counts them on the device and sends nothing', async (_what, href, key) => {
+    const requests: unknown[] = [];
+    vi.stubGlobal('fetch', async (...args: unknown[]) => {
+      requests.push(args);
+      return new Response(null, { status: 204 });
+    });
+    const rig = page(href);
+    const u = usage(rig, RECEIVER);
+    u.pageView('page_browse');
+    expect(daily(waiting(u))).toEqual(DAILY);
+    for (const name of Object.keys(DAILY)) expect(rig.local.data.get(key), name).toContain(`"${name}":1`);
+    await u.tally.flushNow();
+    expect(requests).toEqual([]);
+    // Its report went to this build's own writer (the console), with the same names.
+    expect(rig.written.map((r) => r.counts)).toEqual([{ page_browse: 1, ...DAILY }]);
   });
 });
 
@@ -135,7 +268,7 @@ describe('a move from one screen to the next', () => {
     const recipe = page('https://arecipe.app/recipe.html?u=x', 'https://arecipe.app/index.html', browse);
     const u = usage(recipe);
     u.pageView('page_recipe');
-    expect(waiting(u)).toEqual({ page_browse: 1, active_day__americas: 1, page_recipe: 1, nav_browse__to__recipe: 1 });
+    expect(waiting(u)).toEqual({ page_browse: 1, ...DAILY, page_recipe: 1, nav_browse__to__recipe: 1 });
   });
 
   it('is not counted when the visit came from a PR preview, though the address starts the same', () => {
@@ -144,7 +277,7 @@ describe('a move from one screen to the next', () => {
     const recipe = page('https://arecipe.app/recipe.html?u=x', 'https://arecipe.app/pr-preview/pr-7/index.html', browse);
     const u = usage(recipe);
     u.pageView('page_recipe');
-    expect(waiting(u)).toEqual({ page_browse: 1, active_day__americas: 1, page_recipe: 1 });
+    expect(waiting(u)).toEqual({ page_browse: 1, ...DAILY, page_recipe: 1 });
   });
 
   it('is not counted when the visit came from another site', () => {
@@ -210,7 +343,7 @@ describe('what the console is told', () => {
     const started = rig.lines.filter((l) => l.component === 'tally' && l.message === 'started');
     expect(started).toEqual([{ level: 'info', component: 'tally', message: 'started', data: { origin: 'preview', storage: 'preview', destination: 'the console: no receiver is configured' } }]);
     const loud = rig.lines.filter((l) => l.level !== 'debug');
-    expect(JSON.stringify(loud)).not.toMatch(/page_|feature_|time_|nav_|active_day/);
+    expect(JSON.stringify(loud)).not.toMatch(/page_|feature_|time_|nav_|active_/);
   });
 });
 
