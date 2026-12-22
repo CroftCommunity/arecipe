@@ -1,4 +1,4 @@
-// Guide screenshots — regenerates assets/guide/*.png from the BUILT app.
+// Guide screenshots — regenerates assets/guide/*.jpg from the BUILT app.
 //
 //   npm run build && node tools/guide-shots.mjs
 //
@@ -424,7 +424,9 @@ const main = async () => {
   const mealsPage = await context.newPage();
   await mealsPage.setViewportSize({ width: 720, height: 900 });
   await routeStage(mealsPage, stage);
-  await mealsPage.goto('/meals.html');
+  // The builder is the Plan tab (plan.html) since the Plan / Menu split;
+  // meals.html is the published Menu.
+  await mealsPage.goto('/plan.html');
   await mealsPage.waitForSelector('[data-testid=builder]');
   await mealsPage.waitForTimeout(600);
   await mealsPage.screenshot({ path: shot('meals'), ...jpeg });

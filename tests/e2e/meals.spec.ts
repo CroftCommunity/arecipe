@@ -4,6 +4,7 @@
 // page + build registration exist; GREEN once the route is real and built.
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { DEMO_BASE, servePreviewPath } from './helpers/demo-session.js';
 
 // Phase 7: route arecipe's real feed reads to fixtures so the palette's Browse
 // source (starter feed), the Cookbook source, and add-a-cook-by-handle all load
@@ -865,11 +866,18 @@ test('planner start-date defaults to the next Monday for a fresh plan (D7)', asy
   expect(new Date(`${value}T00:00:00Z`).getUTCDay()).toBe(1);
 });
 
+// The "resume your plan" notice is for an account with plans to resume. With
+// nothing to offer it must take no space: its flex layout used to defeat the
+// hidden attribute and leave an empty bordered bar at the top of the Plan page.
+test('the Plan page shows no resume notice when there is nothing to resume', async ({ page }) => {
+  await page.goto('/plan.html');
+  await expect(page.getByTestId('builder')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('recovery-notice')).toBeHidden();
+});
+
 // The chip mirrors YOUR published plans to a calendar, so it needs a session.
 // Signed out it used to read "Calendar: synced ✓" beside a Resync button that
-// had nothing to sync (owner report 2026-12-22). Its signed-in placement (upper
-// right of the Menu header) has no hermetic cover: this suite has no signed-in
-// seam for the Menu page.
+// had nothing to sync (owner report 2026-12-22).
 test('calendar sync chip: never shown signed out, even when enabled on this device (D9)', async ({ page }) => {
   await page.goto('/meals.html');
   await expect(page.getByTestId('menu-signed-out')).toBeVisible({ timeout: 15_000 });
@@ -885,6 +893,39 @@ test('calendar sync chip: never shown signed out, even when enabled on this devi
   await expect(page.getByTestId('menu-signed-out')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('calendar-sync-status')).toBeHidden();
   await expect(page.getByTestId('calendar-resync')).toHaveCount(0);
+});
+
+test('calendar sync chip: with a session and the feature on, it sits upper right of the Menu header (D9)', async ({
+  page,
+}) => {
+  // Signed in through the preview-only demo session (helpers/demo-session.ts).
+  await servePreviewPath(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'arecipe.calendar-publish.v1',
+      JSON.stringify({ enabled: true, repo: 'me/cal', path: 'meals.ics' }),
+    );
+  });
+  await page.goto(`${DEMO_BASE}/meals.html?demo`);
+  const chip = page.getByTestId('calendar-sync-status');
+  await expect(chip).toBeVisible({ timeout: 15_000 });
+  await expect(chip).toContainText('Calendar');
+  await expect(page.getByTestId('calendar-resync')).toBeVisible();
+  await expect(page.getByTestId('menu-signed-out')).toHaveCount(0);
+  const [chipBox, headerBox] = await Promise.all([
+    chip.boundingBox(),
+    page.locator('.meals-header').boundingBox(),
+  ]);
+  // Upper right: the chip's right edge sits at the header's right edge.
+  expect(chipBox!.x + chipBox!.width).toBeGreaterThan(headerBox!.x + headerBox!.width - 8);
+});
+
+test('calendar sync chip: a session alone does not show it; the feature must be on (D9)', async ({ page }) => {
+  await servePreviewPath(page);
+  await page.goto(`${DEMO_BASE}/meals.html?demo`);
+  await expect(page.getByTestId('published-plans')).not.toContainText('loading', { timeout: 15_000 });
+  await expect(page.getByTestId('menu-signed-out')).toHaveCount(0);
+  await expect(page.getByTestId('calendar-sync-status')).toBeHidden();
 });
 
 test('calendar sync chip no longer rides the Plan builder header (moved to Menu)', async ({
